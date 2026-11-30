@@ -2,7 +2,8 @@
 
 #include <cmath>
 #include <colorcpp/algorithms/tonemap.hpp>
-#include <vector>
+#include <limits>
+#include <stdexcept>
 
 namespace colorcpp::algorithms::test {
 
@@ -97,6 +98,14 @@ TEST(TonemapTest, Bt2390ColourOverloadUsesPqCodes) {
   const core::rec2100_pq_rgbf_t out = tonemap::bt2390(in, 1000.0f, 100.0f);
   EXPECT_NEAR(static_cast<float>(out.r()), tonemap::bt2390_eetf(code, 1000.0f, 100.0f), 1e-6f);
   EXPECT_LT(static_cast<float>(out.r()), code);
+}
+
+TEST(TonemapTest, RejectsNonFiniteInputs) {
+  EXPECT_THROW(tonemap::reinhard(linear(std::numeric_limits<float>::quiet_NaN())), std::invalid_argument);
+  EXPECT_THROW(tonemap::reinhard(linear(1.0f), std::numeric_limits<float>::infinity()), std::invalid_argument);
+  EXPECT_THROW(tonemap::aces_filmic_curve(std::numeric_limits<float>::infinity()), std::invalid_argument);
+  EXPECT_THROW(tonemap::bt2390_eetf(0.5f, 0.0f, 100.0f), std::invalid_argument);
+  EXPECT_THROW(tonemap::bt2390_eetf(std::numeric_limits<float>::quiet_NaN(), 1000.0f, 100.0f), std::invalid_argument);
 }
 
 }  // namespace colorcpp::algorithms::test

@@ -6,9 +6,11 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <colorcpp/core/linear_rgb.hpp>
 #include <colorcpp/core/rgb.hpp>
 #include <colorcpp/operations/conversion.hpp>
+#include <stdexcept>
 
 namespace colorcpp::algorithms::tonemap {
 
@@ -34,8 +36,17 @@ inline float linear_luminance(const core::linear_rgbf_t& c) {
  * @param exposure     Multiplier applied before mapping.
  * @param white_point  Luminance that should map to white (0 selects the basic curve).
  * @return Gamma-encoded sRGB in [0, 1].
+ * @throws std::invalid_argument if inputs are non-finite or exposure/white point is negative.
  */
 inline core::rgbf_t reinhard(const core::linear_rgbf_t& linear, float exposure = 1.0f, float white_point = 0.0f) {
+  const float r_in = static_cast<float>(linear.r());
+  const float g_in = static_cast<float>(linear.g());
+  const float b_in = static_cast<float>(linear.b());
+  if (!std::isfinite(r_in) || !std::isfinite(g_in) || !std::isfinite(b_in) || !std::isfinite(exposure) ||
+      !std::isfinite(white_point) || exposure < 0.0f || white_point < 0.0f) {
+    throw std::invalid_argument(
+        "colorcpp: Reinhard inputs must be finite; exposure and white_point must be non-negative");
+  }
   const float r = std::max(static_cast<float>(linear.r()) * exposure, 0.0f);
   const float g = std::max(static_cast<float>(linear.g()) * exposure, 0.0f);
   const float b = std::max(static_cast<float>(linear.b()) * exposure, 0.0f);

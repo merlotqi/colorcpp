@@ -17,7 +17,6 @@
 #include <utility>
 #include <vector>
 
-
 namespace colorcpp::algorithms::test {
 
 using colorcpp::algorithms::spectral::observer;

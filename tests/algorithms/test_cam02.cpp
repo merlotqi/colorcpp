@@ -8,6 +8,8 @@
 #include <cmath>
 #include <colorcpp/algorithms/appearance/cam02.hpp>
 #include <colorcpp/core/xyz.hpp>
+#include <limits>
+#include <stdexcept>
 
 namespace colorcpp::algorithms::test {
 
@@ -66,6 +68,18 @@ TEST(Cam02, BlackHasZeroLightness) {
   const auto vc = average_viewing_conditions();
   const auto spec = appearance::xyz_to_cam02(xyz_t{0.0f, 0.0f, 0.0f}, vc);
   EXPECT_NEAR(spec.J, 0.0f, 0.05f);
+  EXPECT_NEAR(spec.C, 0.0f, 0.05f);
+  EXPECT_NEAR(spec.M, 0.0f, 0.05f);
+  EXPECT_NEAR(spec.Q, 0.0f, 0.05f);
+  EXPECT_NEAR(spec.s, 0.0f, 0.05f);
+}
+
+TEST(Cam02, RejectsInvalidViewingConditions) {
+  const xyz_t white{0.950456f, 1.0f, 1.089058f};
+  EXPECT_THROW(appearance::cam02_viewing_conditions::create(white, -1.0f, 0.2f), std::invalid_argument);
+  EXPECT_THROW(appearance::cam02_viewing_conditions::create(white, 100.0f, 0.0f), std::invalid_argument);
+  EXPECT_THROW(appearance::cam02_viewing_conditions::create(white, 100.0f, std::numeric_limits<float>::quiet_NaN()),
+               std::invalid_argument);
 }
 
 TEST(Cam02, UcsLightnessCompresses) {

@@ -4,6 +4,8 @@
 #include <colorcpp/algorithms/quantize.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <stdexcept>
 #include <vector>
 
 namespace colorcpp::algorithms::test {
@@ -139,6 +141,13 @@ TEST(QuantizeTest, FloydSteinbergDithersMidGray) {
   EXPECT_GT(white, 0u);
   const double mean = 255.0 * static_cast<double>(white) / static_cast<double>(out.size());
   EXPECT_NEAR(mean, 128.0, 4.0);
+}
+
+TEST(QuantizeTest, RejectsEmptyPaletteAndNonFiniteChannel) {
+  EXPECT_THROW(nearest_index(palette_t{}, rgb(0, 0, 0)), std::invalid_argument);
+  EXPECT_THROW(nearest_color(palette_t{}, rgb(0, 0, 0)), std::invalid_argument);
+  EXPECT_THROW(to_rgb8(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f), std::invalid_argument);
+  EXPECT_THROW(floyd_steinberg(nullptr, 1, 1, palette_t{}), std::invalid_argument);
 }
 
 }  // namespace colorcpp::algorithms::test

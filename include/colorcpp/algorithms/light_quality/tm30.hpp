@@ -42,6 +42,8 @@ inline constexpr std::size_t tm30_hue_bins = 16;
  * @brief TM-30 rating of a test illuminant.
  */
 struct tm30_rating {
+  bool valid = false;                      ///< True when the illuminant and sample set are usable.
+  bool rg_valid = false;                   ///< True when enough hue coverage exists to form Rg.
   float rf = 0.0f;                         ///< Fidelity index Rf (100 for the reference).
   std::array<float, tm30_hue_bins> rcs{};  ///< Hue-bin fidelity Rcs,h1..Rcs,h16.
   float rg = 0.0f;                         ///< Gamut index Rg (100 for the reference).
@@ -117,8 +119,9 @@ inline double shoelace(const std::vector<std::array<double, 2>>& points) {
  *                CES, which the caller must supply.
  * @param La Adapted luminance in cd/m^2 for the CAM02 viewing conditions.
  * @param Yb Background luminance factor for the CAM02 viewing conditions.
- * @return Rf, the 16 hue-bin Rcs values and Rg. An empty sample set yields a
- *         zero rating.
+ * @return Rf, the 16 hue-bin Rcs values and Rg. `valid` is false for empty or
+ *         degenerate inputs. `rg_valid` is false unless at least three hue bins
+ *         provide enough coverage to form a polygon.
  */
 inline tm30_rating tm30_index(const spectral::spd& illuminant, const std::vector<spectral::spd>& samples,
                               float La = 100.0f, float Yb = 0.2f) {
@@ -126,15 +129,30 @@ inline tm30_rating tm30_index(const spectral::spd& illuminant, const std::vector
 
   tm30_rating rating{};
   if (samples.empty()) return rating;
+  if (!std::isfinite(static_cast<double>(La)) || La < 0.0f || !std::isfinite(static_cast<double>(Yb)) || Yb <= 0.0f ||
+      Yb > 1.0f) {
+    return rating;
+  }
 
   const spectral::spd test = details::normalized_to_y100(illuminant, obs);
   const core::xyz_t test_white = spectral::spd_to_xyz(test, obs);
+  if (!(test_white.y() > 0.0f) || !std::isfinite(static_cast<double>(test_white.x())) ||
+      !std::isfinite(static_cast<double>(test_white.y())) || !std::isfinite(static_cast<double>(test_white.z()))) {
+    return rating;
+  }
   const details::ucs_uv uv = details::white_uv(test_white);
+  if (!(uv.v > 0.0)) return rating;
   const color_temperature::cct_duv cct =
       color_temperature::uv_to_cct_robertson1968(static_cast<float>(uv.u), static_cast<float>(uv.v));
+  if (!std::isfinite(static_cast<double>(cct.cct)) || !(cct.cct > 0.0f)) return rating;
 
   const spectral::spd reference = details::normalized_to_y100(details::tm30_reference_illuminant(cct.cct), obs);
   const core::xyz_t reference_white = spectral::spd_to_xyz(reference, obs);
+  if (!(reference_white.y() > 0.0f) || !std::isfinite(static_cast<double>(reference_white.x())) ||
+      !std::isfinite(static_cast<double>(reference_white.y())) ||
+      !std::isfinite(static_cast<double>(reference_white.z()))) {
+    return rating;
+  }
 
   const appearance::cam02_viewing_conditions vc_test =
       appearance::cam02_viewing_conditions::create(details::unit_white(test_white), La, Yb);
@@ -200,7 +218,11 @@ inline tm30_rating tm30_index(const spectral::spd& illuminant, const std::vector
   }
   const double area_test = details::shoelace(test_polygon);
   const double area_ref = details::shoelace(ref_polygon);
-  rating.rg = area_ref > 0.0 ? static_cast<float>(100.0 * area_test / area_ref) : 0.0f;
+  if (test_polygon.size() >= 3 && ref_polygon.size() >= 3 && area_ref > 0.0) {
+    rating.rg = static_cast<float>(100.0 * area_test / area_ref);
+    rating.rg_valid = true;
+  }
+  rating.valid = true;
   return rating;
 }
 

@@ -18,6 +18,7 @@
 #include <colorcpp/algorithms/chromatic_adaptation.hpp>
 #include <colorcpp/core/xyz.hpp>
 #include <cstddef>
+#include <stdexcept>
 
 namespace colorcpp::algorithms::appearance {
 
@@ -70,9 +71,21 @@ struct cam02_viewing_conditions {
    * @param La Adapted luminance in cd/m^2.
    * @param Yb Background luminance factor, 0-1 (TM-30 uses 0.2).
    * @param s Surround induction category (default average).
+   * @throws std::invalid_argument if La, Yb or the white point is non-finite or outside its valid range.
    */
   static cam02_viewing_conditions create(const core::xyz_t& white, float La, float Yb, surround s = surround::average) {
     using chromatic_adaptation::details::M_CAT02;
+
+    if (!std::isfinite(static_cast<double>(La)) || La < 0.0f) {
+      throw std::invalid_argument("colorcpp: CAM02 adapted luminance La must be finite and non-negative");
+    }
+    if (!std::isfinite(static_cast<double>(Yb)) || Yb <= 0.0f || Yb > 1.0f) {
+      throw std::invalid_argument("colorcpp: CAM02 background luminance factor Yb must be finite and in (0, 1]");
+    }
+    if (!std::isfinite(static_cast<double>(white.x())) || !std::isfinite(static_cast<double>(white.y())) ||
+        !std::isfinite(static_cast<double>(white.z())) || !(static_cast<double>(white.y()) > 0.0)) {
+      throw std::invalid_argument("colorcpp: CAM02 white point must contain finite values with positive Y");
+    }
 
     const auto& ind = details::kInduction[static_cast<std::size_t>(s)];
 
@@ -127,6 +140,13 @@ struct cam02_spec {
 inline cam02_spec xyz_to_cam02(const core::xyz_t& xyz, const cam02_viewing_conditions& vc) {
   using chromatic_adaptation::details::M_CAT02;
 
+  if (!std::isfinite(static_cast<double>(xyz.x())) || !std::isfinite(static_cast<double>(xyz.y())) ||
+      !std::isfinite(static_cast<double>(xyz.z()))) {
+    return cam02_spec{};
+  }
+  if (xyz.x() == 0.0f && xyz.y() == 0.0f && xyz.z() == 0.0f) {
+    return cam02_spec{};
+  }
   const std::array<double, 3> XYZ{static_cast<double>(xyz.x()) * 100.0, static_cast<double>(xyz.y()) * 100.0,
                                   static_cast<double>(xyz.z()) * 100.0};
   const auto RGB = details::mul3(M_CAT02, XYZ);

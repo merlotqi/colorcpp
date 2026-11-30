@@ -14,6 +14,8 @@
 #include <array>
 #include <colorcpp/algorithms/quantize/palette.hpp>
 #include <cstddef>
+#include <limits>
+#include <stdexcept>
 #include <vector>
 
 namespace colorcpp::algorithms::quantize {
@@ -138,6 +140,9 @@ inline palette_t median_cut(const core::rgb8_t* pixels, std::size_t count, std::
 
 /** @brief Median cut over an image view. */
 inline palette_t median_cut(const image_view& image, std::size_t colors) {
+  if (image.width != 0 && image.height > std::numeric_limits<std::size_t>::max() / image.width) {
+    throw std::invalid_argument("colorcpp: image dimensions overflow size_t");
+  }
   return median_cut(image.data, image.size(), colors);
 }
 

@@ -6,9 +6,11 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <colorcpp/core/linear_rgb.hpp>
 #include <colorcpp/core/rgb.hpp>
 #include <colorcpp/operations/conversion.hpp>
+#include <stdexcept>
 
 namespace colorcpp::algorithms::tonemap {
 
@@ -18,8 +20,12 @@ namespace colorcpp::algorithms::tonemap {
  * A widely used rational approximation of the ACES RRT plus sRGB ODT
  * combination. It is designed for ACES AP1 primaries; applying it directly to
  * linear sRGB is a common, slightly desaturating approximation.
+ * @throws std::invalid_argument if x is NaN or infinite.
  */
 inline float aces_filmic_curve(float x) {
+  if (!std::isfinite(x)) {
+    throw std::invalid_argument("colorcpp: ACES filmic input must be finite");
+  }
   const float v = std::max(x, 0.0f);
   return std::clamp((v * (2.51f * v + 0.03f)) / (v * (2.43f * v + 0.59f) + 0.14f), 0.0f, 1.0f);
 }

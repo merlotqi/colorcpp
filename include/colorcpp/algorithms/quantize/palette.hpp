@@ -12,6 +12,7 @@
 #include <colorcpp/operations/conversion.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <stdexcept>
 #include <vector>
 
 namespace colorcpp::algorithms::quantize {
@@ -41,6 +42,9 @@ struct image_view {
 
 /** @brief Clamp float channels to [0, 255] and round to 8-bit. */
 inline core::rgb8_t to_rgb8(float r, float g, float b) {
+  if (!std::isfinite(r) || !std::isfinite(g) || !std::isfinite(b)) {
+    throw std::invalid_argument("colorcpp: RGB channels must be finite");
+  }
   auto q = [](float v) { return static_cast<std::uint8_t>(std::lround(std::clamp(v, 0.0f, 255.0f))); };
   return core::rgb8_t{q(r), q(g), q(b)};
 }
@@ -70,8 +74,12 @@ inline int rgb_distance_squared(const core::rgb8_t& a, const core::rgb8_t& b) {
  * @brief Index of the palette entry closest to @p c in sRGB.
  *
  * Ties resolve to the lower index. The palette must not be empty.
+ * @throws std::invalid_argument if @p palette is empty.
  */
 inline std::size_t nearest_index(const palette_t& palette, const core::rgb8_t& c) {
+  if (palette.empty()) {
+    throw std::invalid_argument("colorcpp: palette must not be empty");
+  }
   std::size_t best = 0;
   int best_distance = rgb_distance_squared(palette[0], c);
   for (std::size_t i = 1; i < palette.size(); ++i) {

@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <limits>
 #include <random>
+#include <stdexcept>
 #include <vector>
 
 namespace colorcpp::algorithms::quantize {
@@ -154,6 +155,9 @@ inline palette_t kmeans_oklab(const core::rgb8_t* pixels, std::size_t count, std
 
 /** @brief k-means over an image view. */
 inline palette_t kmeans_oklab(const image_view& image, std::size_t colors, std::size_t max_iterations = 32) {
+  if (image.width != 0 && image.height > std::numeric_limits<std::size_t>::max() / image.width) {
+    throw std::invalid_argument("colorcpp: image dimensions overflow size_t");
+  }
   return kmeans_oklab(image.data, image.size(), colors, max_iterations);
 }
 

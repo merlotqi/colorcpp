@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <colorcpp/core/rec2100.hpp>
+#include <stdexcept>
 
 namespace colorcpp::algorithms::tonemap {
 
@@ -56,9 +57,16 @@ inline float pq_oetf(float linear) {
  * @param target_peak_nits Target display peak in nits (100 for SDR).
  * @param target_black_nits Target display black in nits (0 for OLED).
  * @return Absolute PQ code of the mapped luminance.
+ * @throws std::invalid_argument if pq_code or any peak is non-finite or out of range.
  */
 inline float bt2390_eetf(float pq_code, float source_peak_nits, float target_peak_nits,
                          float target_black_nits = 0.0f) {
+  if (!std::isfinite(pq_code) || !std::isfinite(source_peak_nits) || !std::isfinite(target_peak_nits) ||
+      !std::isfinite(target_black_nits) || source_peak_nits <= 0.0f || source_peak_nits > 10000.0f ||
+      target_peak_nits < 0.0f || target_peak_nits > 10000.0f || target_black_nits < 0.0f ||
+      target_black_nits > 10000.0f) {
+    throw std::invalid_argument("colorcpp: BT.2390 peaks must be finite; source peak must be (0, 10000] nits");
+  }
   const float source = details::pq_oetf(std::clamp(source_peak_nits, 0.0f, 10000.0f) / 10000.0f);
   const float target = details::pq_oetf(std::clamp(target_peak_nits, 0.0f, 10000.0f) / 10000.0f);
   const float e = std::clamp(pq_code, 0.0f, 1.0f);

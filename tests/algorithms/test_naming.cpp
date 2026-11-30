@@ -9,6 +9,8 @@
 #include <colorcpp/algorithms/naming.hpp>
 #include <colorcpp/algorithms/naming/munsell.hpp>
 #include <colorcpp/core/rgb.hpp>
+#include <limits>
+#include <stdexcept>
 #include <string>
 
 namespace colorcpp::algorithms::test {
@@ -91,6 +93,15 @@ TEST(NamingPalette, XkcdNamedColours) {
   ASSERT_TRUE(cloudy.has_value());
   EXPECT_EQ(static_cast<int>(cloudy->r()), 0xac);
   EXPECT_FALSE(naming::xkcd_color("rebeccapurple").has_value());
+}
+
+TEST(NamingMunsell, RejectsNonFiniteSpecifications) {
+  EXPECT_THROW(naming::munsell_to_xyy(naming::munsell_spec{std::numeric_limits<float>::quiet_NaN(), 5.0f, 2.0f}),
+               std::invalid_argument);
+  EXPECT_THROW(naming::xyy_to_munsell(naming::munsell_xyy{std::numeric_limits<float>::infinity(), 0.3f, 50.0f}),
+               std::invalid_argument);
+  EXPECT_THROW(naming::munsell_name(naming::munsell_spec{0.0f, std::numeric_limits<float>::quiet_NaN(), 2.0f}),
+               std::invalid_argument);
 }
 
 }  // namespace colorcpp::algorithms::test

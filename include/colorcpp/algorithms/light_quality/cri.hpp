@@ -31,6 +31,7 @@ namespace colorcpp::algorithms::light_quality {
  * @brief Colour rendering indices of a test illuminant.
  */
 struct cri_rating {
+  bool valid = false;         ///< True when the illuminant and CCT calculation are usable.
   float ra = 0.0f;            ///< General colour rendering index (R1-R8 average).
   std::array<float, 14> r{};  ///< Special indices R1-R14; r[8] is R9 (saturated red).
 
@@ -97,17 +98,24 @@ inline double w_star(double y100) { return 25.0 * std::cbrt(y100) - 17.0; }
  *
  * @param test Illuminant spectral power distribution (any grid; sampled at the
  *             CIE 1931 2° CMF nodes).
- * @return Ra and R1-R14.
+ * @return Ra and R1-R14. `valid` is false when the illuminant has no usable positive Y or CCT.
  */
 inline cri_rating colour_rendering_index(const spectral::spd& test) {
   const core::xyz_t test_xyz = spectral::spd_to_xyz(test);
+  if (!(test_xyz.y() > 0.0f) || !std::isfinite(static_cast<double>(test_xyz.x())) ||
+      !std::isfinite(static_cast<double>(test_xyz.y())) || !std::isfinite(static_cast<double>(test_xyz.z()))) {
+    return {};
+  }
   const details::ucs_uv test_uv = details::xyz_to_uv(test_xyz);
+  if (!(test_uv.v > 0.0)) return {};
   const color_temperature::cct_duv cct =
       color_temperature::uv_to_cct_robertson1968(static_cast<float>(test_uv.u), static_cast<float>(test_uv.v));
+  if (!std::isfinite(static_cast<double>(cct.cct)) || !(cct.cct > 0.0f)) return {};
 
   const spectral::spd reference = details::reference_illuminant(cct.cct);
   const core::xyz_t ref_xyz = spectral::spd_to_xyz(reference);
   const details::ucs_uv ref_uv = details::xyz_to_uv(ref_xyz);
+  if (!(ref_uv.v > 0.0)) return {};
 
   const double c_t = details::c_term(test_uv.u, test_uv.v);
   const double d_t = details::d_term(test_uv.u, test_uv.v);
@@ -148,6 +156,7 @@ inline cri_rating colour_rendering_index(const spectral::spd& test) {
     if (i < 8) sum += rating.r[i];
   }
   rating.ra = static_cast<float>(sum / 8.0);
+  rating.valid = true;
   return rating;
 }
 

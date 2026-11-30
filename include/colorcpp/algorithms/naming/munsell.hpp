@@ -14,6 +14,7 @@
 #include <colorcpp/operations/conversion.hpp>
 #include <cstddef>
 #include <cstdio>
+#include <stdexcept>
 #include <string>
 
 namespace colorcpp::algorithms::naming {
@@ -1705,8 +1706,12 @@ inline constexpr const char* kMunsellFamilies[] = {"R", "YR", "Y", "GY", "G", "B
  * Trilinear interpolation over the renotation samples: hue is blended between the two
  * neighbouring 2.5 degree columns, chroma is interpolated inside a value row and value
  * is interpolated between rows. Out-of-range values are clamped to the tabulated data.
+ * @throws std::invalid_argument if any specification component is non-finite.
  */
 inline munsell_xyy munsell_to_xyy(const munsell_spec& m) {
+  if (!std::isfinite(m.hue) || !std::isfinite(m.value) || !std::isfinite(m.chroma)) {
+    throw std::invalid_argument("colorcpp: Munsell hue, value and chroma must be finite");
+  }
   float hue = std::fmod(m.hue, 100.0f);
   if (hue < 0.0f) {
     hue += 100.0f;
@@ -1734,6 +1739,9 @@ inline munsell_xyy munsell_to_xyy(const munsell_spec& m) {
  * value and chroma, so the result reproduces the input to within roughly one chroma step.
  */
 inline munsell_spec xyy_to_munsell(const munsell_xyy& c) {
+  if (!std::isfinite(c.x) || !std::isfinite(c.y) || !std::isfinite(c.Y) || c.x < 0.0f || c.y < 0.0f || c.Y < 0.0f) {
+    throw std::invalid_argument("colorcpp: Munsell xyY coordinates must be finite and non-negative");
+  }
   const munsell_xyy target = c;
   const details::munsell_sample* best = &details::MUNSELL_SAMPLES[0];
   double best_distance = 1e300;
@@ -1825,6 +1833,9 @@ inline munsell_spec rgb8_to_munsell(const core::rgb8_t& color) {
  * Hue steps are printed as 2.5, 5, 7.5 or 10 followed by the hue family letters.
  */
 inline std::string munsell_name(const munsell_spec& m) {
+  if (!std::isfinite(m.hue) || !std::isfinite(m.value) || !std::isfinite(m.chroma)) {
+    throw std::invalid_argument("colorcpp: Munsell hue, value and chroma must be finite");
+  }
   if (m.chroma < 0.05f) {
     char neutral[32];
     std::snprintf(neutral, sizeof(neutral), "N %g/", static_cast<double>(m.value));

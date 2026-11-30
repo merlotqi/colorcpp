@@ -83,7 +83,17 @@ TEST(Tm30, EqualEnergyIlluminantIsNotPerfect) {
 
 TEST(Tm30, EmptySampleSetReturnsZero) {
   const auto rating = light_quality::tm30_index(spectral::illuminants::d65(), {});
+  EXPECT_FALSE(rating.valid);
+  EXPECT_FALSE(rating.rg_valid);
   EXPECT_FLOAT_EQ(rating.rf, 0.0f);
+  EXPECT_FLOAT_EQ(rating.rg, 0.0f);
+}
+
+TEST(Tm30, InsufficientHueCoverageDoesNotReportRg) {
+  const auto rating = light_quality::tm30_index(spectral::illuminants::d65(),
+                                                std::vector<spectral::spd>{gaussian_sample(550.0f, 26.0f)});
+  EXPECT_TRUE(rating.valid);
+  EXPECT_FALSE(rating.rg_valid);
   EXPECT_FLOAT_EQ(rating.rg, 0.0f);
 }
 

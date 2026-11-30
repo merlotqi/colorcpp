@@ -14,6 +14,8 @@
 #include <array>
 #include <colorcpp/algorithms/quantize/palette.hpp>
 #include <cstddef>
+#include <limits>
+#include <stdexcept>
 #include <vector>
 
 namespace colorcpp::algorithms::quantize {
@@ -60,6 +62,10 @@ inline core::rgb8_t nearest_float(const palette_t& palette, const std::array<flo
 inline std::vector<core::rgb8_t> floyd_steinberg(const core::rgb8_t* pixels, std::size_t width, std::size_t height,
                                                  const palette_t& palette, bool serpentine = true) {
   std::vector<core::rgb8_t> output;
+  if (palette.empty()) throw std::invalid_argument("colorcpp: dither palette must not be empty");
+  if (width != 0 && height > std::numeric_limits<std::size_t>::max() / width) {
+    throw std::invalid_argument("colorcpp: image dimensions overflow size_t");
+  }
   if (pixels == nullptr || width == 0 || height == 0 || palette.empty()) return output;
 
   const std::size_t count = width * height;
@@ -109,6 +115,9 @@ inline std::vector<core::rgb8_t> floyd_steinberg(const core::rgb8_t* pixels, std
 /** @brief Floyd–Steinberg over an image view. */
 inline std::vector<core::rgb8_t> floyd_steinberg(const image_view& image, const palette_t& palette,
                                                  bool serpentine = true) {
+  if (image.width != 0 && image.height > std::numeric_limits<std::size_t>::max() / image.width) {
+    throw std::invalid_argument("colorcpp: image dimensions overflow size_t");
+  }
   return floyd_steinberg(image.data, image.width, image.height, palette, serpentine);
 }
 
