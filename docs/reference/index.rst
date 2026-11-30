@@ -39,3 +39,7 @@ These pages summarize **what** each part of colorcpp implements, **where** it li
    ansi
    color_temperature
    hdr_video
+   light_quality
+   naming
+   quantize
+   tonemap
