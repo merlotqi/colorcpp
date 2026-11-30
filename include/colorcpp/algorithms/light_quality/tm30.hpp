@@ -21,7 +21,6 @@
 
 #pragma once
 
-#include <algorithm>
 #include <array>
 #include <cmath>
 #include <colorcpp/algorithms/appearance/cam02.hpp>

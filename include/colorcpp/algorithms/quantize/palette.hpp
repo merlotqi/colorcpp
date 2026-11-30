@@ -6,7 +6,6 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <colorcpp/core/oklab.hpp>
 #include <colorcpp/core/rgb.hpp>
