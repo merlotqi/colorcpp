@@ -6,11 +6,62 @@ All notable changes to `colorcpp` are documented here.
 
 ### Added
 
-- **HDR video colour spaces**: Rec.2100 PQ/HLG (ST 2084 / ARIB B-67 on BT.2020), Rec.709/BT.1886, DCI-P3 (D62 white, gamma 2.6), scRGB (extended range), ACES2065-1/ACEScg/ACEScct (Academy colour encoding system), ICtCp (BT.2100 perceptual encoding), YCbCr (BT.601/709/2020 with limited/full range and 8/10-bit quantisation)
-- **Core types**: `rec2100_pq`, `rec2100_pqa`, `rec2100_hlg`, `rec2100_hlga`, `rec709`, `rec709a`, `dci_p3`, `dci_p3a`, `scrgb`, `scrgba`, `aces2065`, `aces2065a`, `acescg`, `acescga`, `acescct`, `acesccta`, `ictcp_t`, `ycbcr601_t`, `ycbcr709_t`, `ycbcr2020_t`
-- **Conversion edges**: `linear_rec2020 ⇄ rec2100_pq`, `linear_rec2020 ⇄ rec2100_hlg`, `aces2065 ⇄ XYZ`, `acescg ⇄ XYZ`, `acescg ⇄ acescct`, plus graph-routed paths to all existing spaces
-- **YCbCr quantisation**: `ycbcr::quantize()` / `dequantize()` with explicit range (full/limited) and bit-depth (8/10-bit) parameters
-- **Tests**: new core test suites for ACES, DCI-P3, ICtCp, Rec.2100, Rec.709, scRGB, YCbCr; updated Delta E ITP/Jzazbz tests
+- **HDR video colour spaces**: Rec.2100 PQ/HLG (ST 2084 / ARIB B-67 on
+  BT.2020), Rec.709/BT.1886, DCI-P3 (D62 white, gamma 2.6), scRGB
+  (extended range), ACES2065-1/ACEScg/ACEScct (Academy colour encoding
+  system), ICtCp (BT.2100 perceptual encoding), YCbCr (BT.601/709/2020
+  with limited/full range and 8/10-bit quantisation)
+- **Core types**: `rec2100_pq`, `rec2100_pqa`, `rec2100_hlg`,
+  `rec2100_hlga`, `rec709`, `rec709a`, `dci_p3`, `dci_p3a`, `scrgb`,
+  `scrgba`, `aces2065`, `aces2065a`, `acescg`, `acescga`, `acescct`,
+  `acesccta`, `ictcp_t`, `ycbcr601_t`, `ycbcr709_t`, `ycbcr2020_t`
+- **Conversion edges**: `linear_rec2020 ⇄ rec2100_pq`,
+  `linear_rec2020 ⇄ rec2100_hlg`, `aces2065 ⇄ XYZ`, `acescg ⇄ XYZ`,
+  `acescg ⇄ acescct`, plus graph-routed paths to all existing spaces
+- **YCbCr quantisation**: `ycbcr::quantize()` / `dequantize()` with
+  explicit range (full/limited) and bit-depth (8/10-bit) parameters
+- **Tests**: new core test suites for ACES, DCI-P3, ICtCp, Rec.2100,
+  Rec.709, scRGB, YCbCr; updated Delta E ITP/Jzazbz tests
+- **Tone mapping operators**: Reinhard luminance-preserving curve
+  (`reinhard`) with optional exposure and extended white point, ACES
+  filmic (Narkowicz rational fit, `aces_filmic`), and ITU-R BT.2390
+  EETF for PQ-encoded HDR remapping to a target display peak
+  (`bt2390_eetf`, `bt2390_eetf_nits`, per-channel `bt2390` on
+  `rec2100_pq_rgbf_t`); aggregated by
+  `include/colorcpp/algorithms/tonemap.hpp`
+- **Colour naming dictionaries**: Munsell renotation (2734 measured
+  chips in CIE xyY under illuminant C, with trilinear specification→xyY
+  conversion and CIELAB nearest-sample inversion), ISCC-NBS centroids
+  (267 entries, CIEDE2000 nearest naming), CSS named colours (148
+  entries), and XKCD colour survey (949 names, case-insensitive
+  lookup); nearest-name lookup by CIEDE2000 in sRGB; aggregated by
+  `include/colorcpp/algorithms/naming.hpp` (Munsell included explicitly
+  via `munsell.hpp`)
+- **Light quality metrics**: CIE 13.3-1995 Colour Rendering Index (Ra
+  and special indices R1–R14), IES TM-30 colour fidelity (Rf, 16 hue-bin
+  Rcs) and gamut (Rg), CIE 15:2004 illuminant and observer metamerism
+  indices, and CIE 1995 test colour samples (TCS01–TCS14) reflectance
+  spectra; aggregated by
+  `include/colorcpp/algorithms/light_quality.hpp`
+- **Colour appearance model**: CIECAM02 (CIE 159:2004) forward
+  transform, CAM02-UCS coordinates, and viewing conditions — required by
+  TM-30 colour fidelity;
+  `include/colorcpp/algorithms/appearance/cam02.hpp`
+- **CVD-safe palette algorithms**: CVD simulation (`protanopia`,
+  `deuteranopia`, `tritanopia`, `achromatopsia`), ΔE2000 distance under
+  CVD, palette distinguishability checks (`is_cvd_distinguishable`,
+  `is_cvd_safe_palette`), and WCAG-targeted foreground colour selection
+  (`foreground_for`);
+  `include/colorcpp/algorithms/accessibility/palette.hpp`
+- **Quantisation refactor**: removed the extract, octree and Wu palette
+  algorithms; median cut (deterministic, longest-axis median split) and
+  k-means in Oklab (k-means++ seeding, reproducible) remain as the
+  focused palette-generation methods; Floyd–Steinberg serpentine
+  error-diffusion dithering retained;
+  `include/colorcpp/algorithms/quantize.hpp`
+- **Spectral illuminant data**: reworked illuminants, fluorescent and
+  LED spectral power distributions in
+  `include/colorcpp/algorithms/spectral/`
 
 ## [1.0.8] - 2026-11-20
 

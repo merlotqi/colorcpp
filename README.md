@@ -10,7 +10,12 @@ A modern, header-only C++ library for color manipulation and conversion between 
 - **Multiple color spaces**: RGB, HSV, HSL, HWB, CMYK, Linear RGB, CIELAB, CIELCH, OkLab, OkLCH, CIE XYZ, Display P3, Adobe RGB, ProPhoto RGB, Rec.2020, Rec.709/BT.1886, Rec.2100 (PQ/HLG), DCI-P3, scRGB, ACES2065-1 / ACEScg / ACEScct, ICtCp, YCbCr (BT.601/709/2020)
 - **Perceptually uniform**: Built-in support for CIELAB and OkLab for perceptual operations
 - **Color operations**: Blending, interpolation, palette generation, accessibility checking, color temperature
-- **Appearance models**: CAM16 (forward/inverse transform, viewing conditions), CAM16-UCS (J'a'b' uniform space, delta E), and HCT (Material You hue/chroma/tone)
+- **Appearance models**: CAM16 (forward/inverse transform, viewing conditions), CAM16-UCS (J'a'b' uniform space, delta E), CIECAM02 (forward transform, viewing conditions, used by TM-30), and HCT (Material You hue/chroma/tone)
+- **Tone mapping operators**: Reinhard luminance-preserving curve (with optional exposure and extended white point), ACES filmic (Narkowicz rational fit), and ITU-R BT.2390 EETF for PQ-encoded HDR remapping to a target display peak
+- **Colour naming dictionaries**: Munsell renotation (2734 chips), ISCC-NBS centroids (267 entries), CSS named colours (148 entries), and XKCD colour survey (949 names); nearest-name lookup by CIEDE2000 in sRGB
+- **Light quality metrics**: CIE 13.3-1995 Colour Rendering Index (Ra, R1–R14), IES TM-30 colour fidelity (Rf, 16 hue-bin Rcs) and gamut (Rg), CIE 15:2004 illuminant/observer metamerism indices, and CIE 1995 test colour samples (TCS01–TCS14)
+- **CVD-safe palette algorithms**: colour-vision-deficiency simulation (protanopia, deuteranopia, tritanopia, achromatopsia), ΔE2000 distance under CVD, palette distinguishability checks, and WCAG-targeted foreground colour selection
+- **Colour quantisation**: median cut (deterministic, longest-axis median split), k-means in Oklab (k-means++ seeding, reproducible), and Floyd–Steinberg serpentine error-diffusion dithering
 - **I/O support**: CSS Color 4 parsing (hex, rgb, hsl, oklab, oklch, display-p3, lab, lch, hwb, named colors)
 - **Serialization**: JSON and MessagePack adapters for network/config integration
 - **Binary IO**: Read/write DaVinci Resolve .cube LUT files (1D and 3D)
@@ -350,6 +355,28 @@ bool strong_enough = apca_meets_min_abs_lc(foreground, background, 60.0f);
 
 // Pick black or white text for a background
 auto recommended_text = contrast_text_color(background);
+
+// CVD-safe palette algorithms: simulate colour-vision deficiency,
+// check pairwise distinguishability under all common CVDs, and test
+// whether an entire palette is CVD-safe. Header:
+// include/colorcpp/algorithms/accessibility/palette.hpp
+enum class cvd_type { protanopia, deuteranopia, tritanopia, achromatopsia };
+auto protan = simulate_cvd(color, cvd_type::protanopia);
+auto deutan = simulate_cvd(color, cvd_type::deuteranopia);
+auto tritan = simulate_cvd(color, cvd_type::tritanopia);
+auto achro  = simulate_cvd(color, cvd_type::achromatopsia);
+
+// ΔE2000 between two colours as seen with a given CVD
+float d = cvd_distance(c1, c2, cvd_type::protanopia);
+
+// True when two colours stay distinguishable under every common CVD
+bool ok = is_cvd_distinguishable(c1, c2, 10.0f);
+
+// True when every pair in a palette stays distinguishable under all CVDs
+bool safe = is_cvd_safe_palette({c1, c2, c3}, 10.0f);
+
+// WCAG-targeted foreground colour: blend background toward black or white
+auto fg = foreground_for(background, 4.5f);
 ```
 
 ### Vision Simulation
@@ -426,6 +453,123 @@ auto xyz_back = hct_to_xyz(hct{220.0f, 40.0f, 50.0f});  // sRGB-limited inverse
 
 // Material tonal palette at fixed hue/chroma
 auto palette = hct_tonal_palette<rgbf_t>(220.0f, 40.0f, 11);
+```
+
+### CIECAM02 Appearance Model
+
+CIECAM02 (CIE 159:2004) is available via `include/colorcpp/algorithms/appearance/cam02.hpp`. It shares induction factors and hue quadrature with CAM16 but uses CAT02 + Hunt–Pointer–Estevez matrices; the two models must not be mixed. CIECAM02 is required by the IES TM-30 colour fidelity index.
+
+```cpp
+#include <colorcpp/algorithms/appearance/cam02.hpp>
+
+using namespace colorcpp::algorithms::appearance;
+using namespace colorcpp::core;
+
+// Build CIECAM02 viewing conditions once per scene, then transform colors
+auto vc = cam02_viewing_conditions::create(d65_white, 100.0f, 0.20f);
+auto spec = xyz_to_cam02(xyz_color, vc);  // J, C, h, s, Q, M, H
+
+// CAM02-UCS coordinates (J', a', b')
+auto ucs = cam02_to_ucs(spec);
+```
+
+### Tone Mapping (Reinhard, ACES, BT.2390)
+
+Tone mapping converts scene-linear HDR / wide-dynamic-range colour into a displayable range. Header: `include/colorcpp/algorithms/tonemap.hpp`, namespace: `colorcpp::algorithms::tonemap`.
+
+```cpp
+#include <colorcpp/algorithms/tonemap.hpp>
+
+using namespace colorcpp::algorithms::tonemap;
+using namespace colorcpp::core;
+using namespace colorcpp::operations::conversion;
+
+// Reinhard: luminance-preserving L/(1+L) curve, hue/saturation preserved
+auto srgb = reinhard(linear_color);                          // basic curve
+auto srgb_exp = reinhard(linear_color, 2.0f);                // with exposure
+auto srgb_wp = reinhard(linear_color, 1.0f, 100.0f);         // extended white point
+
+// ACES filmic (Narkowicz rational fit), per-channel on scene-linear sRGB
+auto srgb_aces = aces_filmic(linear_color);
+
+// BT.2390 EETF on absolute PQ code values (0 = 0 nits, 1 = 10000 nits)
+auto mapped_code = bt2390_eetf(pq_code, 1000.0f, 100.0f);    // HDR10 → SDR
+auto mapped_nits = bt2390_eetf_nits(luminance_nits, 1000.0f, 100.0f);
+
+// Per-channel BT.2390 on a Rec.2100 PQ colour
+auto mapped_pq = bt2390(rec2100_pq_color, 1000.0f, 100.0f);
+```
+
+### Colour Naming (Munsell, ISCC-NBS, XKCD, CSS)
+
+Colour naming maps an RGB colour to the nearest entry in a human-readable dictionary. Header: `include/colorcpp/algorithms/naming.hpp` (aggregates ISCC-NBS and XKCD; Munsell included explicitly via `munsell.hpp`), namespace: `colorcpp::algorithms::naming`.
+
+```cpp
+#include <colorcpp/algorithms/naming.hpp>
+#include <colorcpp/algorithms/naming/munsell.hpp>
+
+using namespace colorcpp::algorithms::naming;
+using namespace colorcpp::core;
+
+// Nearest name by CIEDE2000 in sRGB
+const char* name1 = iscc_nbs_name(rgb8_t{200, 100, 50});     // e.g. "Moderate Orange"
+const char* name2 = nearest_xkcd_color(rgb8_t{200, 100, 50}); // e.g. "orange brown"
+
+// Lookup by name (case-insensitive for XKCD)
+auto c1 = xkcd_color("cloudy blue");                         // std::optional<rgb8_t>
+auto c2 = iscc_nbs_centroid("Black");                        // std::optional<rgb8_t>
+
+// Munsell: bidirectional conversion between Munsell spec and CIE xyY (illuminant C)
+struct munsell_spec spec{5.0f, 5.0f, 6.0f};                   // hue, value, chroma
+// (Conversion functions are in munsell.hpp; see header for details.)
+```
+
+### Light Quality Metrics (CRI, TM-30, Metamerism, TCS)
+
+Light quality metrics quantify how faithfully a light source renders colours versus a reference illuminant of the same CCT. Header: `include/colorcpp/algorithms/light_quality.hpp`, namespace: `colorcpp::algorithms::light_quality`.
+
+```cpp
+#include <colorcpp/algorithms/light_quality.hpp>
+
+using namespace colorcpp::algorithms::light_quality;
+
+// CRI: CIE 13.3-1995 colour rendering indices
+auto cri = colour_rendering_index(test_spd);                 // cri_rating with Ra and R1–R14
+float ra = colour_rendering_index_ra(test_spd);              // Ra only (average of R1–R8)
+float r9 = cri.r9();                                         // saturated red
+float r13 = cri.r13();                                       // caucasian skin tone
+
+// TM-30: colour fidelity Rf, 16 hue-bin Rcs, gamut Rg
+// The 99 IES CES samples are copyrighted and not bundled; the caller supplies them.
+auto tm30 = tm30_index(test_spd, ces_samples, 100.0f, 0.2f);
+float rf = tm30.rf;                                          // fidelity index
+float rg = tm30.rg;                                          // gamut index
+
+// Metamerism indices (CIE 15:2004)
+auto mi = metamerism_index(reference_illuminant, test_illuminant, sample_a, sample_b);
+auto omi = observer_metamerism_index(illuminant, sample_a, sample_b);
+```
+
+### Colour Quantisation (median cut, k-means, Floyd–Steinberg)
+
+Colour quantisation reduces an image's colours to a small palette; dithering breaks up banding in smooth gradients. Header: `include/colorcpp/algorithms/quantize.hpp`, namespace: `colorcpp::algorithms::quantize`. All routines operate on caller-owned 8-bit sRGB pixels.
+
+```cpp
+#include <colorcpp/algorithms/quantize.hpp>
+
+using namespace colorcpp::algorithms::quantize;
+using namespace colorcpp::core;
+
+// Median cut: deterministic, recursive median splits on the longest sRGB axis
+auto palette_mc = median_cut(pixels, count, 16);
+
+// k-means in Oklab: k-means++ seeding with fixed seed, reproducible
+auto palette_km = kmeans_oklab(pixels, count, 16);
+
+// Floyd–Steinberg serpentine error-diffusion dithering
+auto dithered = floyd_steinberg(pixels, width, height, palette);
+
+// Shared types: palette_t = std::vector<rgb8_t>; image_view = non-owning row-major view
 ```
 
 ### Random Colors
@@ -595,7 +739,7 @@ auto srgb = kelvin_to_rgb(5500.0f);
 │   ├── colorcpp.hpp          # Umbrella header
 │   ├── core/                 # Color types, constants, stream I/O
 │   ├── operations/           # Conversion, blend, compare, interpolate, palette, random
-│   ├── algorithms/           # Accessibility, delta_e, gamut, gradient, harmony, vision, color_temperature
+│   ├── algorithms/           # Accessibility, delta_e, gamut, gradient, harmony, vision, color_temperature, appearance, tonemap, naming, light_quality, quantize
 │   ├── io/                   # CSS parsing, literals, serialization, binary IO, ANSI helpers
 │   └── detail/               # Internal shared helpers (for example SIMD support)
 ├── examples/                 # Small runnable examples for major features
