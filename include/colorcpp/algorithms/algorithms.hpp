@@ -1,7 +1,8 @@
 /**
  * @file algorithms.hpp
  * @brief Aggregates color algorithms: accessibility, appearance (CAM16), chromatic adaptation, color temperature,
- * delta E, gamut mapping, gradient, harmony, spectral, vision simulation.
+ * delta E, gamut mapping, gradient, harmony, light source quality, colour naming, quantisation, spectral, tone
+ * mapping, vision simulation.
  *
  * @par Color difference
  * - @ref delta_e::delta_e_76 / @ref delta_e::delta_e_94 / @ref delta_e::delta_e_2000: **CIELAB D65** metrics.
@@ -19,13 +20,18 @@
 #include <colorcpp/algorithms/gamut.hpp>
 #include <colorcpp/algorithms/gradient.hpp>
 #include <colorcpp/algorithms/harmony.hpp>
+#include <colorcpp/algorithms/light_quality.hpp>
+#include <colorcpp/algorithms/naming.hpp>
+#include <colorcpp/algorithms/quantize.hpp>
 #include <colorcpp/algorithms/spectral.hpp>
+#include <colorcpp/algorithms/tonemap.hpp>
 #include <colorcpp/algorithms/vision.hpp>
 
 /**
  * @namespace colorcpp::algorithms
- * @brief Color algorithms: @c accessibility, @c color_temperature, @c delta_e, @c gamut, @c gradient, @c harmony, @c
- * vision (each is a nested namespace).
+ * @brief Color algorithms: @c accessibility, @c appearance, @c chromatic_adaptation, @c color_temperature, @c delta_e,
+ * @c gamut, @c gradient, @c harmony, @c light_quality, @c naming, @c quantize, @c spectral, @c tonemap, @c vision
+ * (each is a nested namespace).
  */
 
 /** @brief Convenience re-export into @c colorcpp; canonical docs use @c colorcpp::algorithms::* explicitly. */
