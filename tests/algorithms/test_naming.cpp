@@ -1,14 +1,14 @@
 /**
  * @file test_naming.cpp
- * @brief Tests for Munsell, ISCC-NBS, CSS and XKCD colour naming.
+ * @brief Tests for Munsell, ISCC-NBS and XKCD colour naming.
  */
 
 #include <gtest/gtest.h>
 
-#include <colorcpp/algorithms/naming.hpp>
-#include <colorcpp/core/rgb.hpp>
-
 #include <cmath>
+#include <colorcpp/algorithms/naming.hpp>
+#include <colorcpp/algorithms/naming/munsell.hpp>
+#include <colorcpp/core/rgb.hpp>
 #include <string>
 
 namespace colorcpp::algorithms::test {
@@ -84,22 +84,13 @@ TEST(NamingIscc, CentroidLookup) {
   EXPECT_FALSE(naming::iscc_nbs_centroid("not a colour").has_value());
 }
 
-TEST(NamingPalette, CssNamedColours) {
-  const auto purple = naming::named_color("RebeccaPurple");
-  ASSERT_TRUE(purple.has_value());
-  EXPECT_EQ(static_cast<int>(purple->r()), 0x66);
-  EXPECT_EQ(static_cast<int>(purple->g()), 0x33);
-  EXPECT_EQ(static_cast<int>(purple->b()), 0x99);
-  EXPECT_STREQ(naming::nearest_named_color(rgb8_t{0, 0, 255}), "blue");
-  EXPECT_STREQ(naming::nearest_named_color(rgb8_t{245, 245, 220}), "beige");
-  const auto cloudy = naming::named_color("cloudy blue");
+TEST(NamingPalette, XkcdNamedColours) {
+  EXPECT_STREQ(naming::nearest_xkcd_color(rgb8_t{255, 0, 0}), "fire engine red");
+  EXPECT_STREQ(naming::nearest_xkcd_color(rgb8_t{0, 0, 255}), "primary blue");
+  const auto cloudy = naming::xkcd_color("ClOuDy BlUe");
   ASSERT_TRUE(cloudy.has_value());
   EXPECT_EQ(static_cast<int>(cloudy->r()), 0xac);
-}
-
-TEST(NamingPalette, XkcdNamedColours) {
-  EXPECT_STREQ(naming::nearest_named_color(rgb8_t{255, 0, 0}, naming::named_palette::xkcd), "fire engine red");
-  EXPECT_STREQ(naming::nearest_named_color(rgb8_t{0, 0, 255}, naming::named_palette::xkcd), "primary blue");
+  EXPECT_FALSE(naming::xkcd_color("rebeccapurple").has_value());
 }
 
 }  // namespace colorcpp::algorithms::test

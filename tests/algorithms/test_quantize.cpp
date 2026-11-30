@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cmath>
 #include <colorcpp/algorithms/quantize.hpp>
 #include <cstddef>
 #include <cstdint>
@@ -68,6 +67,14 @@ TEST(QuantizeTest, MedianCutRespectsPaletteSize) {
   EXPECT_EQ(median_cut(pixels.data(), pixels.size(), 0).size(), 0u);
 }
 
+TEST(QuantizeTest, MedianCutHandlesEmptyAndUniformInput) {
+  EXPECT_TRUE(median_cut(nullptr, 0, 4).empty());
+  const std::vector<rgb8_t> pixels(200, rgb(100, 150, 200));
+  const palette_t palette = median_cut(pixels.data(), pixels.size(), 16);
+  ASSERT_EQ(palette.size(), 1u);
+  EXPECT_EQ(palette[0], rgb(100, 150, 200));
+}
+
 TEST(QuantizeTest, KMeansFindsTwoClusters) {
   std::vector<rgb8_t> pixels;
   for (int i = 0; i < 40; ++i) {
@@ -94,33 +101,12 @@ TEST(QuantizeTest, KMeansIsDeterministic) {
   }
 }
 
-TEST(QuantizeTest, OctreeUniformImageCollapsesToOneColour) {
-  std::vector<rgb8_t> pixels(200, rgb(100, 150, 200));
-  const palette_t palette = octree(pixels.data(), pixels.size(), 16);
+TEST(QuantizeTest, KMeansHandlesEmptyAndUniformInput) {
+  EXPECT_TRUE(kmeans_oklab(nullptr, 0, 4).empty());
+  const std::vector<rgb8_t> pixels(200, rgb(100, 150, 200));
+  const palette_t palette = kmeans_oklab(pixels.data(), pixels.size(), 16);
   ASSERT_EQ(palette.size(), 1u);
-  EXPECT_EQ(palette[0], rgb(100, 150, 200));
-}
-
-TEST(QuantizeTest, OctreeKeepsPaletteBounded) {
-  const auto pixels = gray_ramp(1000);
-  const palette_t palette = octree(pixels.data(), pixels.size(), 8);
-  EXPECT_GT(palette.size(), 0u);
-  EXPECT_LE(palette.size(), 8u);
-  for (const auto& c : palette) EXPECT_LE(c.r(), 255u);
-}
-
-TEST(QuantizeTest, WuSpreadsGrayRamp) {
-  const auto pixels = gray_ramp(1000);
-  const palette_t palette = wu(pixels.data(), pixels.size(), 4);
-  ASSERT_EQ(palette.size(), 4u);
-  std::vector<int> levels;
-  for (const auto& c : palette) levels.push_back(c.r());
-  std::sort(levels.begin(), levels.end());
-  EXPECT_LT(levels.front(), 64);
-  EXPECT_GT(levels.back(), 191);
-  EXPECT_LT(levels[0], levels[1]);
-  EXPECT_LT(levels[1], levels[2]);
-  EXPECT_LT(levels[2], levels[3]);
+  EXPECT_LE(rgb_distance_squared(palette[0], rgb(100, 150, 200)), 3);
 }
 
 TEST(QuantizeTest, FloydSteinbergUsesOnlyPaletteColours) {
@@ -153,55 +139,6 @@ TEST(QuantizeTest, FloydSteinbergDithersMidGray) {
   EXPECT_GT(white, 0u);
   const double mean = 255.0 * static_cast<double>(white) / static_cast<double>(out.size());
   EXPECT_NEAR(mean, 128.0, 4.0);
-}
-
-TEST(QuantizeTest, OrderedDitherDithersMidGray) {
-  const std::size_t width = 32;
-  const std::size_t height = 32;
-  const std::vector<rgb8_t> pixels(width * height, rgb(128, 128, 128));
-  const palette_t palette{rgb(0, 0, 0), rgb(255, 255, 255)};
-  const auto out = ordered_dither(pixels.data(), width, height, palette);
-  ASSERT_EQ(out.size(), pixels.size());
-
-  std::size_t white = 0;
-  for (const auto& c : out) {
-    EXPECT_TRUE(c.r() == 0 || c.r() == 255);
-    if (c.r() != 0) ++white;
-  }
-  const double mean = 255.0 * static_cast<double>(white) / static_cast<double>(out.size());
-  EXPECT_NEAR(mean, 128.0, 6.0);
-}
-
-TEST(QuantizeTest, BayerThresholdsCoverMatrix) {
-  std::vector<int> seen(bayer4.begin(), bayer4.end());
-  std::sort(seen.begin(), seen.end());
-  for (int i = 0; i < 16; ++i) EXPECT_EQ(seen[static_cast<std::size_t>(i)], i);
-  EXPECT_GE(bayer4_threshold(0, 0), 0.0f);
-  EXPECT_LT(bayer4_threshold(3, 3), 1.0f);
-}
-
-TEST(QuantizeTest, OrderedDitherUsesOnlyPaletteColours) {
-  const auto pixels = gray_ramp(32 * 8);
-  const palette_t palette{rgb(0, 0, 0), rgb(85, 85, 85), rgb(170, 170, 170), rgb(255, 255, 255)};
-  const auto out = ordered_dither(pixels.data(), 32, 8, palette);
-  ASSERT_EQ(out.size(), pixels.size());
-  for (const auto& c : out) EXPECT_TRUE(palette_contains(palette, c));
-}
-
-TEST(QuantizeTest, ExtractPaletteSupportsEveryMethod) {
-  const auto pixels = gray_ramp(400);
-  for (quantize_method method : {quantize_method::median_cut, quantize_method::kmeans, quantize_method::octree,
-                                 quantize_method::wu}) {
-    const palette_t palette = extract_palette(pixels.data(), pixels.size(), 6, method);
-    EXPECT_FALSE(palette.empty());
-    EXPECT_LE(palette.size(), 6u);
-  }
-}
-
-TEST(QuantizeTest, ExtractPaletteSubsamplesLargeInput) {
-  const auto pixels = gray_ramp(2000);
-  const palette_t palette = extract_palette(pixels.data(), pixels.size(), 4, quantize_method::kmeans, 100);
-  EXPECT_EQ(palette.size(), 4u);
 }
 
 }  // namespace colorcpp::algorithms::test

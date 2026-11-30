@@ -31,16 +31,9 @@ inline float aces_filmic_curve(float x) {
  * @return Gamma-encoded sRGB in [0, 1].
  */
 inline core::rgbf_t aces_filmic(const core::linear_rgbf_t& linear) {
-  return operations::conversion::color_cast<core::rgbf_t>(
-      core::linear_rgbf_t{aces_filmic_curve(static_cast<float>(linear.r())),
-                          aces_filmic_curve(static_cast<float>(linear.g())),
-                          aces_filmic_curve(static_cast<float>(linear.b()))});
-}
-
-/** @brief ACES filmic tone mapping for any registered colour model. */
-template <typename Color>
-inline core::rgbf_t aces_filmic(const Color& color) {
-  return aces_filmic(operations::conversion::color_cast<core::linear_rgbf_t>(color));
+  return operations::conversion::color_cast<core::rgbf_t>(core::linear_rgbf_t{
+      aces_filmic_curve(static_cast<float>(linear.r())), aces_filmic_curve(static_cast<float>(linear.g())),
+      aces_filmic_curve(static_cast<float>(linear.b()))});
 }
 
 }  // namespace colorcpp::algorithms::tonemap

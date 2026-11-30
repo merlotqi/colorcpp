@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
 #include <colorcpp/algorithms/light_quality.hpp>
-#include <colorcpp/algorithms/spectral/illuminants.hpp>
 #include <colorcpp/algorithms/spectral/fluorescent.hpp>
+#include <colorcpp/algorithms/spectral/illuminants.hpp>
 #include <colorcpp/algorithms/spectral/led.hpp>
 
 namespace colorcpp::algorithms::test {

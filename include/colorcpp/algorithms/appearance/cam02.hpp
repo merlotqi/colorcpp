@@ -14,11 +14,10 @@
 
 #include <array>
 #include <cmath>
-#include <cstddef>
-
 #include <colorcpp/algorithms/appearance/cam16.hpp>
 #include <colorcpp/algorithms/chromatic_adaptation.hpp>
 #include <colorcpp/core/xyz.hpp>
+#include <cstddef>
 
 namespace colorcpp::algorithms::appearance {
 
@@ -31,10 +30,9 @@ namespace details {
  * space with M_HPE * M_CAT02^-1 (CIE 159:2004), not with M_HPE directly as
  * CAM16 does with its own CAT16 matrix.
  */
-inline constexpr double M_HPE_FROM_CAT02[9] = {
-    0.74097909701353093,  0.21802515567573566,  0.041005747310733587, 0.28535329168588014,
-    0.62420157411881583,  0.0904451341953042,   -0.0096276087384293552, -0.0056980312161134198,
-    1.0153256399545427};
+inline constexpr double M_HPE_FROM_CAT02[9] = {0.74097909701353093,    0.21802515567573566,    0.041005747310733587,
+                                               0.28535329168588014,    0.62420157411881583,    0.0904451341953042,
+                                               -0.0096276087384293552, -0.0056980312161134198, 1.0153256399545427};
 
 /// Row-major 3x3 matrix times a 3-vector, in double precision.
 inline std::array<double, 3> mul3d(const double* m, const std::array<double, 3>& v) {
@@ -73,8 +71,7 @@ struct cam02_viewing_conditions {
    * @param Yb Background luminance factor, 0-1 (TM-30 uses 0.2).
    * @param s Surround induction category (default average).
    */
-  static cam02_viewing_conditions create(const core::xyz_t& white, float La, float Yb,
-                                         surround s = surround::average) {
+  static cam02_viewing_conditions create(const core::xyz_t& white, float La, float Yb, surround s = surround::average) {
     using chromatic_adaptation::details::M_CAT02;
 
     const auto& ind = details::kInduction[static_cast<std::size_t>(s)];
@@ -102,8 +99,7 @@ struct cam02_viewing_conditions {
     for (std::size_t i = 0; i < 3; ++i) {
       vc.D_RGB[i] = vc.D * vc.Y_w / vc.RGB_w[i] + 1.0 - vc.D;
     }
-    const std::array<double, 3> RGB_wc{vc.D_RGB[0] * vc.RGB_w[0], vc.D_RGB[1] * vc.RGB_w[1],
-                                       vc.D_RGB[2] * vc.RGB_w[2]};
+    const std::array<double, 3> RGB_wc{vc.D_RGB[0] * vc.RGB_w[0], vc.D_RGB[1] * vc.RGB_w[1], vc.D_RGB[2] * vc.RGB_w[2]};
     const std::array<double, 3> RGB_w_a = details::compress(details::mul3d(details::M_HPE_FROM_CAT02, RGB_wc), vc.F_L);
     vc.A_w = details::achromatic(RGB_w_a, vc.N_bb);
     return vc;
@@ -158,8 +154,13 @@ inline cam02_spec xyz_to_cam02(const core::xyz_t& xyz, const cam02_viewing_condi
 
   float h_f = static_cast<float>(h);
   if (h_f >= 360.0f) h_f = 0.0f;
-  return cam02_spec{static_cast<float>(J), static_cast<float>(C), h_f, static_cast<float>(s),
-                    static_cast<float>(Q), static_cast<float>(M), static_cast<float>(details::hue_quadrature_d(h))};
+  return cam02_spec{static_cast<float>(J),
+                    static_cast<float>(C),
+                    h_f,
+                    static_cast<float>(s),
+                    static_cast<float>(Q),
+                    static_cast<float>(M),
+                    static_cast<float>(details::hue_quadrature_d(h))};
 }
 
 /**

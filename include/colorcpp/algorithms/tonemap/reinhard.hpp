@@ -52,10 +52,4 @@ inline core::rgbf_t reinhard(const core::linear_rgbf_t& linear, float exposure =
   return operations::conversion::color_cast<core::rgbf_t>(core::linear_rgbf_t{r * scale, g * scale, b * scale});
 }
 
-/** @brief Reinhard tone mapping for any registered colour model. */
-template <typename Color>
-inline core::rgbf_t reinhard(const Color& color, float exposure = 1.0f, float white_point = 0.0f) {
-  return reinhard(operations::conversion::color_cast<core::linear_rgbf_t>(color), exposure, white_point);
-}
-
 }  // namespace colorcpp::algorithms::tonemap

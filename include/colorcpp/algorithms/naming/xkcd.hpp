@@ -1,184 +1,23 @@
 /**
- * @file named_colors.hpp
- * @brief Named colour dictionaries: CSS/SVG colour keywords and the XKCD colour survey.
+ * @file xkcd.hpp
+ * @brief XKCD colour survey names and perceptual nearest-name lookup.
  */
 
 #pragma once
 
+#include <colorcpp/algorithms/delta_e.hpp>
+#include <colorcpp/core/rgb.hpp>
 #include <cstddef>
-#include <cstring>
 #include <optional>
 #include <string_view>
 
-#include <colorcpp/algorithms/delta_e.hpp>
-#include <colorcpp/core/rgb.hpp>
-
 namespace colorcpp::algorithms::naming {
-
-/** @brief Named colour dictionaries available to the lookup helpers. */
-enum class named_palette {
-  css,  ///< The 148 CSS/SVG colour keywords.
-  xkcd, ///< The 949 names of the XKCD colour survey.
-};
 
 namespace details {
 
 struct named_color_entry {
   const char* name;
   unsigned int rgb;
-};
-
-/// CSS/SVG colour keywords.
-inline constexpr named_color_entry CSS_NAMED_COLORS[] = {
-    {"aliceblue", 0xf0f8ff},
-    {"antiquewhite", 0xfaebd7},
-    {"aqua", 0x00ffff},
-    {"aquamarine", 0x7fffd4},
-    {"azure", 0xf0ffff},
-    {"beige", 0xf5f5dc},
-    {"bisque", 0xffe4c4},
-    {"black", 0x000000},
-    {"blanchedalmond", 0xffebcd},
-    {"blue", 0x0000ff},
-    {"blueviolet", 0x8a2be2},
-    {"brown", 0xa52a2a},
-    {"burlywood", 0xdeb887},
-    {"cadetblue", 0x5f9ea0},
-    {"chartreuse", 0x7fff00},
-    {"chocolate", 0xd2691e},
-    {"coral", 0xff7f50},
-    {"cornflowerblue", 0x6495ed},
-    {"cornsilk", 0xfff8dc},
-    {"crimson", 0xdc143c},
-    {"cyan", 0x00ffff},
-    {"darkblue", 0x00008b},
-    {"darkcyan", 0x008b8b},
-    {"darkgoldenrod", 0xb8860b},
-    {"darkgray", 0xa9a9a9},
-    {"darkgreen", 0x006400},
-    {"darkgrey", 0xa9a9a9},
-    {"darkkhaki", 0xbdb76b},
-    {"darkmagenta", 0x8b008b},
-    {"darkolivegreen", 0x556b2f},
-    {"darkorange", 0xff8c00},
-    {"darkorchid", 0x9932cc},
-    {"darkred", 0x8b0000},
-    {"darksalmon", 0xe9967a},
-    {"darkseagreen", 0x8fbc8f},
-    {"darkslateblue", 0x483d8b},
-    {"darkslategray", 0x2f4f4f},
-    {"darkslategrey", 0x2f4f4f},
-    {"darkturquoise", 0x00ced1},
-    {"darkviolet", 0x9400d3},
-    {"deeppink", 0xff1493},
-    {"deepskyblue", 0x00bfff},
-    {"dimgray", 0x696969},
-    {"dimgrey", 0x696969},
-    {"dodgerblue", 0x1e90ff},
-    {"firebrick", 0xb22222},
-    {"floralwhite", 0xfffaf0},
-    {"forestgreen", 0x228b22},
-    {"fuchsia", 0xff00ff},
-    {"gainsboro", 0xdcdcdc},
-    {"ghostwhite", 0xf8f8ff},
-    {"gold", 0xffd700},
-    {"goldenrod", 0xdaa520},
-    {"gray", 0x808080},
-    {"green", 0x008000},
-    {"greenyellow", 0xadff2f},
-    {"grey", 0x808080},
-    {"honeydew", 0xf0fff0},
-    {"hotpink", 0xff69b4},
-    {"indianred", 0xcd5c5c},
-    {"indigo", 0x4b0082},
-    {"ivory", 0xfffff0},
-    {"khaki", 0xf0e68c},
-    {"lavender", 0xe6e6fa},
-    {"lavenderblush", 0xfff0f5},
-    {"lawngreen", 0x7cfc00},
-    {"lemonchiffon", 0xfffacd},
-    {"lightblue", 0xadd8e6},
-    {"lightcoral", 0xf08080},
-    {"lightcyan", 0xe0ffff},
-    {"lightgoldenrodyellow", 0xfafad2},
-    {"lightgray", 0xd3d3d3},
-    {"lightgreen", 0x90ee90},
-    {"lightgrey", 0xd3d3d3},
-    {"lightpink", 0xffb6c1},
-    {"lightsalmon", 0xffa07a},
-    {"lightseagreen", 0x20b2aa},
-    {"lightskyblue", 0x87cefa},
-    {"lightslategray", 0x778899},
-    {"lightslategrey", 0x778899},
-    {"lightsteelblue", 0xb0c4de},
-    {"lightyellow", 0xffffe0},
-    {"lime", 0x00ff00},
-    {"limegreen", 0x32cd32},
-    {"linen", 0xfaf0e6},
-    {"magenta", 0xff00ff},
-    {"maroon", 0x800000},
-    {"mediumaquamarine", 0x66cdaa},
-    {"mediumblue", 0x0000cd},
-    {"mediumorchid", 0xba55d3},
-    {"mediumpurple", 0x9370db},
-    {"mediumseagreen", 0x3cb371},
-    {"mediumslateblue", 0x7b68ee},
-    {"mediumspringgreen", 0x00fa9a},
-    {"mediumturquoise", 0x48d1cc},
-    {"mediumvioletred", 0xc71585},
-    {"midnightblue", 0x191970},
-    {"mintcream", 0xf5fffa},
-    {"mistyrose", 0xffe4e1},
-    {"moccasin", 0xffe4b5},
-    {"navajowhite", 0xffdead},
-    {"navy", 0x000080},
-    {"oldlace", 0xfdf5e6},
-    {"olive", 0x808000},
-    {"olivedrab", 0x6b8e23},
-    {"orange", 0xffa500},
-    {"orangered", 0xff4500},
-    {"orchid", 0xda70d6},
-    {"palegoldenrod", 0xeee8aa},
-    {"palegreen", 0x98fb98},
-    {"paleturquoise", 0xafeeee},
-    {"palevioletred", 0xdb7093},
-    {"papayawhip", 0xffefd5},
-    {"peachpuff", 0xffdab9},
-    {"peru", 0xcd853f},
-    {"pink", 0xffc0cb},
-    {"plum", 0xdda0dd},
-    {"powderblue", 0xb0e0e6},
-    {"purple", 0x800080},
-    {"rebeccapurple", 0x663399},
-    {"red", 0xff0000},
-    {"rosybrown", 0xbc8f8f},
-    {"royalblue", 0x4169e1},
-    {"saddlebrown", 0x8b4513},
-    {"salmon", 0xfa8072},
-    {"sandybrown", 0xf4a460},
-    {"seagreen", 0x2e8b57},
-    {"seashell", 0xfff5ee},
-    {"sienna", 0xa0522d},
-    {"silver", 0xc0c0c0},
-    {"skyblue", 0x87ceeb},
-    {"slateblue", 0x6a5acd},
-    {"slategray", 0x708090},
-    {"slategrey", 0x708090},
-    {"snow", 0xfffafa},
-    {"springgreen", 0x00ff7f},
-    {"steelblue", 0x4682b4},
-    {"tan", 0xd2b48c},
-    {"teal", 0x008080},
-    {"thistle", 0xd8bfd8},
-    {"tomato", 0xff6347},
-    {"turquoise", 0x40e0d0},
-    {"violet", 0xee82ee},
-    {"wheat", 0xf5deb3},
-    {"white", 0xffffff},
-    {"whitesmoke", 0xf5f5f5},
-    {"yellow", 0xffff00},
-    {"yellowgreen", 0x9acd32},
-
 };
 
 /// XKCD colour survey names (CC0).
@@ -1135,12 +974,10 @@ inline constexpr named_color_entry XKCD_NAMED_COLORS[] = {
 
 };
 
-inline constexpr std::size_t kCssNamedCount = sizeof(CSS_NAMED_COLORS) / sizeof(CSS_NAMED_COLORS[0]);
 inline constexpr std::size_t kXkcdNamedCount = sizeof(XKCD_NAMED_COLORS) / sizeof(XKCD_NAMED_COLORS[0]);
 
 inline core::rgb8_t unpack(unsigned int rgb) {
-  return core::rgb8_t{static_cast<unsigned char>((rgb >> 16) & 0xFFu),
-                      static_cast<unsigned char>((rgb >> 8) & 0xFFu),
+  return core::rgb8_t{static_cast<unsigned char>((rgb >> 16) & 0xFFu), static_cast<unsigned char>((rgb >> 8) & 0xFFu),
                       static_cast<unsigned char>(rgb & 0xFFu)};
 }
 
@@ -1159,20 +996,17 @@ inline bool equals_ignore_case(std::string_view a, const char* b) {
 }  // namespace details
 
 /**
- * @brief Returns the perceptually closest (CIEDE2000) name from a named palette.
+ * @brief Returns the perceptually closest XKCD survey name using CIEDE2000.
  */
-inline const char* nearest_named_color(const core::rgb8_t& color,
-                                       named_palette palette = named_palette::css) {
-  const details::named_color_entry* table = palette == named_palette::css ? details::CSS_NAMED_COLORS
-                                                                    : details::XKCD_NAMED_COLORS;
-  const std::size_t count = palette == named_palette::css ? details::kCssNamedCount : details::kXkcdNamedCount;
-  const char* best = table[0].name;
+inline const char* nearest_xkcd_color(const core::rgb8_t& color) {
+  const char* best = details::XKCD_NAMED_COLORS[0].name;
   float best_distance = 1e30f;
-  for (std::size_t i = 0; i < count; ++i) {
-    const float distance = delta_e::delta_e_2000(color, details::unpack(table[i].rgb));
+  for (std::size_t i = 0; i < details::kXkcdNamedCount; ++i) {
+    const auto& entry = details::XKCD_NAMED_COLORS[i];
+    const float distance = delta_e::delta_e_2000(color, details::unpack(entry.rgb));
     if (distance < best_distance) {
       best_distance = distance;
-      best = table[i].name;
+      best = entry.name;
     }
   }
   return best;
@@ -1181,15 +1015,9 @@ inline const char* nearest_named_color(const core::rgb8_t& color,
 /**
  * @brief Looks up a colour by name, ignoring ASCII case.
  *
- * The CSS keywords are checked first, then the XKCD names. Returns std::nullopt when
- * the name is not present in either dictionary.
+ * Returns std::nullopt when the name is not present in the survey.
  */
-inline std::optional<core::rgb8_t> named_color(std::string_view name) {
-  for (const details::named_color_entry& entry : details::CSS_NAMED_COLORS) {
-    if (details::equals_ignore_case(name, entry.name)) {
-      return details::unpack(entry.rgb);
-    }
-  }
+inline std::optional<core::rgb8_t> xkcd_color(std::string_view name) {
   for (const details::named_color_entry& entry : details::XKCD_NAMED_COLORS) {
     if (details::equals_ignore_case(name, entry.name)) {
       return details::unpack(entry.rgb);

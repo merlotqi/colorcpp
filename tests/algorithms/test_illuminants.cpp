@@ -17,9 +17,9 @@
 
 namespace colorcpp::algorithms::test {
 
-using colorcpp::algorithms::spectral::illuminants::cie_d_xy;
 using colorcpp::algorithms::spectral::spd;
 using colorcpp::algorithms::spectral::spd_to_xyz;
+using colorcpp::algorithms::spectral::illuminants::cie_d_xy;
 namespace illuminants = colorcpp::algorithms::spectral::illuminants;
 
 namespace {
@@ -72,13 +72,12 @@ TEST(Illuminants, ChromaticitiesOfShippedDatasets) {
 // Every shipped factory returns a non-empty, finite-valued spectrum.
 TEST(Illuminants, AllFactoriesProduceData) {
   spd (*factories[])() = {
-      &illuminants::a,    &illuminants::d50,  &illuminants::d55,  &illuminants::d60,
-      &illuminants::d65,  &illuminants::d75,  &illuminants::f1,   &illuminants::f2,
-      &illuminants::f3,   &illuminants::f4,   &illuminants::f5,   &illuminants::f6,
-      &illuminants::f7,   &illuminants::f8,   &illuminants::f9,   &illuminants::f10,
-      &illuminants::f11,  &illuminants::f12,  &illuminants::led_b1,  &illuminants::led_b2,
-      &illuminants::led_b3, &illuminants::led_b4, &illuminants::led_b5, &illuminants::led_bh1,
-      &illuminants::led_rgb1, &illuminants::led_v1, &illuminants::led_v2,
+      &illuminants::a,      &illuminants::d50,    &illuminants::d55,    &illuminants::d60,     &illuminants::d65,
+      &illuminants::d75,    &illuminants::f1,     &illuminants::f2,     &illuminants::f3,      &illuminants::f4,
+      &illuminants::f5,     &illuminants::f6,     &illuminants::f7,     &illuminants::f8,      &illuminants::f9,
+      &illuminants::f10,    &illuminants::f11,    &illuminants::f12,    &illuminants::led_b1,  &illuminants::led_b2,
+      &illuminants::led_b3, &illuminants::led_b4, &illuminants::led_b5, &illuminants::led_bh1, &illuminants::led_rgb1,
+      &illuminants::led_v1, &illuminants::led_v2,
   };
   for (const auto f : factories) {
     const spd s = f();

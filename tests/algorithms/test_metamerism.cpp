@@ -11,11 +11,10 @@
 
 #include <gtest/gtest.h>
 
-#include <colorcpp/algorithms/light_quality.hpp>
-#include <colorcpp/algorithms/spectral.hpp>
-
 #include <array>
 #include <cmath>
+#include <colorcpp/algorithms/light_quality.hpp>
+#include <colorcpp/algorithms/spectral.hpp>
 #include <vector>
 
 namespace colorcpp::algorithms::test {
@@ -29,9 +28,7 @@ constexpr int kCount = 95;
 constexpr float kStartNm = 360.0f;
 constexpr float kStepNm = 5.0f;
 
-spectral::spd flat(float value) {
-  return spectral::spd(kStartNm, kStepNm, std::vector<float>(kCount, value));
-}
+spectral::spd flat(float value) { return spectral::spd(kStartNm, kStepNm, std::vector<float>(kCount, value)); }
 
 spectral::spd gaussian(float centre_nm, float width_nm) {
   std::vector<float> values;
@@ -70,8 +67,8 @@ std::array<double, 3> solve3(std::array<std::array<double, 3>, 3> m, std::array<
 
 TEST(Metamerism, IdenticalSamplesHaveZeroIndex) {
   const auto sample = flat(0.4f);
-  const auto result = light_quality::metamerism_index(spectral::illuminants::d65(), spectral::illuminants::a(),
-                                                      sample, sample);
+  const auto result =
+      light_quality::metamerism_index(spectral::illuminants::d65(), spectral::illuminants::a(), sample, sample);
   EXPECT_NEAR(result.delta_e_reference, 0.0f, 1e-4f);
   EXPECT_NEAR(result.delta_e_test, 0.0f, 1e-4f);
   EXPECT_NEAR(result.index, 0.0f, 1e-4f);
@@ -90,8 +87,8 @@ TEST(Metamerism, ConstructionMatchesUnderD65AndMismatchesUnderA) {
   // where the B_i are the first three Gaussian basis functions and the fourth
   // coefficient is fixed to one, so three unknowns cancel three equations.
   const auto r1 = flat(0.5f);
-  const std::array<spectral::spd, 4> basis = {gaussian(450.0f, 11.0f), gaussian(520.0f, 11.0f),
-                                              gaussian(600.0f, 11.0f), gaussian(670.0f, 11.0f)};
+  const std::array<spectral::spd, 4> basis = {gaussian(450.0f, 11.0f), gaussian(520.0f, 11.0f), gaussian(600.0f, 11.0f),
+                                              gaussian(670.0f, 11.0f)};
 
   const auto& d65 = spectral::illuminants::d65();
   const auto xyz = [&](const spectral::spd& sample) { return spectral::reflectance_to_xyz(sample, d65); };
@@ -119,7 +116,9 @@ TEST(Metamerism, ConstructionMatchesUnderD65AndMismatchesUnderA) {
   values.reserve(kCount);
   for (int i = 0; i < kCount; ++i) {
     double v = static_cast<double>(r1.values[static_cast<std::size_t>(i)]);
-    for (int k = 0; k < 3; ++k) v += c[static_cast<std::size_t>(k)] * static_cast<double>(basis[static_cast<std::size_t>(k)].values[static_cast<std::size_t>(i)]);
+    for (int k = 0; k < 3; ++k)
+      v += c[static_cast<std::size_t>(k)] *
+           static_cast<double>(basis[static_cast<std::size_t>(k)].values[static_cast<std::size_t>(i)]);
     v += static_cast<double>(basis[3].values[static_cast<std::size_t>(i)]);
     values.push_back(static_cast<float>(v));
   }

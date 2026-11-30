@@ -14,9 +14,6 @@
 
 #include <array>
 #include <cmath>
-#include <cstddef>
-#include <iterator>
-#include <vector>
 #include <colorcpp/algorithms/color_temperature/planckian.hpp>
 #include <colorcpp/algorithms/color_temperature/robertson.hpp>
 #include <colorcpp/algorithms/light_quality/tcs.hpp>
@@ -24,6 +21,9 @@
 #include <colorcpp/algorithms/spectral/integrate.hpp>
 #include <colorcpp/algorithms/spectral/reflectance.hpp>
 #include <colorcpp/algorithms/spectral/spd.hpp>
+#include <cstddef>
+#include <iterator>
+#include <vector>
 
 namespace colorcpp::algorithms::light_quality {
 
@@ -31,8 +31,8 @@ namespace colorcpp::algorithms::light_quality {
  * @brief Colour rendering indices of a test illuminant.
  */
 struct cri_rating {
-  float ra = 0.0f;              ///< General colour rendering index (R1-R8 average).
-  std::array<float, 14> r{};    ///< Special indices R1-R14; r[8] is R9 (saturated red).
+  float ra = 0.0f;            ///< General colour rendering index (R1-R8 average).
+  std::array<float, 14> r{};  ///< Special indices R1-R14; r[8] is R9 (saturated red).
 
   /** @brief R9, the saturated red special index. */
   float r9() const { return r[8]; }
@@ -102,8 +102,8 @@ inline double w_star(double y100) { return 25.0 * std::cbrt(y100) - 17.0; }
 inline cri_rating colour_rendering_index(const spectral::spd& test) {
   const core::xyz_t test_xyz = spectral::spd_to_xyz(test);
   const details::ucs_uv test_uv = details::xyz_to_uv(test_xyz);
-  const color_temperature::cct_duv cct = color_temperature::uv_to_cct_robertson1968(
-      static_cast<float>(test_uv.u), static_cast<float>(test_uv.v));
+  const color_temperature::cct_duv cct =
+      color_temperature::uv_to_cct_robertson1968(static_cast<float>(test_uv.u), static_cast<float>(test_uv.v));
 
   const spectral::spd reference = details::reference_illuminant(cct.cct);
   const core::xyz_t ref_xyz = spectral::spd_to_xyz(reference);
@@ -152,8 +152,6 @@ inline cri_rating colour_rendering_index(const spectral::spd& test) {
 }
 
 /** @brief General colour rendering index Ra of a test illuminant. */
-inline float colour_rendering_index_ra(const spectral::spd& test) {
-  return colour_rendering_index(test).ra;
-}
+inline float colour_rendering_index_ra(const spectral::spd& test) { return colour_rendering_index(test).ra; }
 
 }  // namespace colorcpp::algorithms::light_quality

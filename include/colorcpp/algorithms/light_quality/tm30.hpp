@@ -24,9 +24,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstddef>
-#include <vector>
-
 #include <colorcpp/algorithms/appearance/cam02.hpp>
 #include <colorcpp/algorithms/color_temperature/robertson.hpp>
 #include <colorcpp/algorithms/light_quality/cri.hpp>
@@ -34,6 +31,8 @@
 #include <colorcpp/algorithms/spectral/integrate.hpp>
 #include <colorcpp/algorithms/spectral/reflectance.hpp>
 #include <colorcpp/algorithms/spectral/spd.hpp>
+#include <cstddef>
+#include <vector>
 
 namespace colorcpp::algorithms::light_quality {
 
@@ -44,10 +43,10 @@ inline constexpr std::size_t tm30_hue_bins = 16;
  * @brief TM-30 rating of a test illuminant.
  */
 struct tm30_rating {
-  float rf = 0.0f;                           ///< Fidelity index Rf (100 for the reference).
-  std::array<float, tm30_hue_bins> rcs{};    ///< Hue-bin fidelity Rcs,h1..Rcs,h16.
-  float rg = 0.0f;                           ///< Gamut index Rg (100 for the reference).
-  float mean_delta_e = 0.0f;                 ///< Mean CAM02-UCS colour difference dE'.
+  float rf = 0.0f;                         ///< Fidelity index Rf (100 for the reference).
+  std::array<float, tm30_hue_bins> rcs{};  ///< Hue-bin fidelity Rcs,h1..Rcs,h16.
+  float rg = 0.0f;                         ///< Gamut index Rg (100 for the reference).
+  float mean_delta_e = 0.0f;               ///< Mean CAM02-UCS colour difference dE'.
 };
 
 namespace details {

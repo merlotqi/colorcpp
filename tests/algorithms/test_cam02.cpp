@@ -5,10 +5,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <colorcpp/algorithms/appearance/cam02.hpp>
 #include <colorcpp/core/xyz.hpp>
-
-#include <cmath>
 
 namespace colorcpp::algorithms::test {
 

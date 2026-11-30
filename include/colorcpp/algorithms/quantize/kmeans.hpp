@@ -13,9 +13,9 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <colorcpp/algorithms/quantize/palette.hpp>
 #include <cstddef>
 #include <cstdint>
-#include <colorcpp/algorithms/quantize/palette.hpp>
 #include <limits>
 #include <random>
 #include <vector>

@@ -11,7 +11,8 @@ using namespace core;
 namespace {
 
 float to_linear(float channel) {
-  const core::linear_rgbf_t lin = operations::conversion::color_cast<core::linear_rgbf_t>(core::rgbf_t{channel, channel, channel});
+  const core::linear_rgbf_t lin =
+      operations::conversion::color_cast<core::linear_rgbf_t>(core::rgbf_t{channel, channel, channel});
   return static_cast<float>(lin.r());
 }
 
@@ -42,11 +43,6 @@ TEST(TonemapTest, ReinhardIsMonotonic) {
     EXPECT_GE(y, previous);
     previous = y;
   }
-}
-
-TEST(TonemapTest, ReinhardAcceptsRgb8) {
-  const core::rgbf_t out = tonemap::reinhard(core::rgb8_t{255, 255, 255});
-  EXPECT_GT(static_cast<float>(out.r()), 0.5f);
 }
 
 TEST(TonemapTest, AcesCurveAnchors) {

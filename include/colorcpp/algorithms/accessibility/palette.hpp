@@ -1,13 +1,11 @@
 /**
  * @file palette.hpp
- * @brief Colour-vision-deficiency-safe palettes and contrast-targeted text.
+ * @brief Colour-vision-deficiency palette checks and contrast-targeted text.
  */
 
 #pragma once
 
 #include <algorithm>
-#include <array>
-#include <cmath>
 #include <colorcpp/algorithms/accessibility/wcag.hpp>
 #include <colorcpp/algorithms/delta_e.hpp>
 #include <colorcpp/algorithms/vision/achromatopsia.hpp>
@@ -21,16 +19,25 @@
 namespace colorcpp::algorithms::accessibility {
 
 /** @brief Supported colour-vision-deficiency simulations. */
-enum class cvd_type { protanopia, deuteranopia, tritanopia, achromatopsia };
+enum class cvd_type {
+  protanopia,
+  deuteranopia,
+  tritanopia,
+  achromatopsia
+};
 
 /** @brief Apply a CVD simulation to any registered colour model. */
 template <typename Color>
 Color simulate_cvd(const Color& color, cvd_type type) {
   switch (type) {
-    case cvd_type::protanopia: return vision::simulate_protanopia(color);
-    case cvd_type::deuteranopia: return vision::simulate_deuteranopia(color);
-    case cvd_type::tritanopia: return vision::simulate_tritanopia(color);
-    case cvd_type::achromatopsia: return vision::simulate_achromatopsia(color);
+    case cvd_type::protanopia:
+      return vision::simulate_protanopia(color);
+    case cvd_type::deuteranopia:
+      return vision::simulate_deuteranopia(color);
+    case cvd_type::tritanopia:
+      return vision::simulate_tritanopia(color);
+    case cvd_type::achromatopsia:
+      return vision::simulate_achromatopsia(color);
   }
   return color;
 }
@@ -68,60 +75,6 @@ bool is_cvd_safe_palette(const std::vector<Color>& palette, float threshold = 10
   return true;
 }
 
-namespace details {
-
-inline core::rgb8_t adjust_lightness(const core::rgb8_t& color, float delta) {
-  using namespace operations::conversion;
-  const core::oklab_t lab = color_cast<core::oklab_t>(color);
-  return color_cast<core::rgb8_t>(
-      core::oklab_t{std::clamp(lab.l() + delta, 0.0f, 1.0f), lab.a(), lab.b()});
-}
-
-inline bool conflicts_with(const std::vector<core::rgb8_t>& accepted, const core::rgb8_t& candidate, float threshold) {
-  for (const auto& other : accepted) {
-    if (!is_cvd_distinguishable(other, candidate, threshold)) return true;
-  }
-  return false;
-}
-
-}  // namespace details
-
-/**
- * @brief Nudge palette entries in lightness until they stay distinct under CVD.
- *
- * Colours are processed in order; when an entry conflicts with an already
- * accepted one, its OKLab lightness is moved in growing steps (alternating
- * lighter/darker) until the pair reaches @p threshold under all CVD
- * simulations or the step budget is exhausted. Hue and chroma are preserved
- * as far as the RGB gamut allows.
- */
-template <typename Color>
-std::vector<core::rgb8_t> cvd_safe_palette(const std::vector<Color>& palette, float threshold = 10.0f) {
-  using namespace operations::conversion;
-  std::vector<core::rgb8_t> result;
-  result.reserve(palette.size());
-  for (const auto& color : palette) {
-    const core::rgb8_t base = color_cast<core::rgb8_t>(color);
-    core::rgb8_t candidate = base;
-    if (details::conflicts_with(result, candidate, threshold)) {
-      for (int attempt = 1; attempt <= 20; ++attempt) {
-        bool fixed = false;
-        for (float sign : {1.0f, -1.0f}) {
-          const core::rgb8_t adjusted = details::adjust_lightness(base, sign * 0.03f * static_cast<float>(attempt));
-          if (!details::conflicts_with(result, adjusted, threshold)) {
-            candidate = adjusted;
-            fixed = true;
-            break;
-          }
-        }
-        if (fixed) break;
-      }
-    }
-    result.push_back(candidate);
-  }
-  return result;
-}
-
 /**
  * @brief Text colour that reaches a WCAG contrast ratio against a background.
  *
@@ -134,7 +87,6 @@ template <typename Color>
 core::rgb8_t foreground_for(const Color& background, float target_ratio = 4.5f) {
   using namespace operations::conversion;
   const core::linear_rgbf_t bg = color_cast<core::linear_rgbf_t>(background);
-  const core::rgbf_t bg_rgb = color_cast<core::rgbf_t>(background);
 
   const float ratio_to_black = contrast_ratio(background, constants::black);
   const float ratio_to_white = contrast_ratio(background, constants::white);
@@ -161,7 +113,6 @@ core::rgb8_t foreground_for(const Color& background, float target_ratio = 4.5f) 
       lo = mid;
     }
   }
-  (void)bg_rgb;
   // Quantisation to 8 bits can lose a little contrast, so walk further
   // towards the extreme until the stored colour meets the target.
   float t = hi;

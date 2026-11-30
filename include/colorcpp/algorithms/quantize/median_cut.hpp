@@ -12,8 +12,8 @@
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
 #include <colorcpp/algorithms/quantize/palette.hpp>
+#include <cstddef>
 #include <vector>
 
 namespace colorcpp::algorithms::quantize {
@@ -45,8 +45,8 @@ struct color_box {
     min = {{255, 255, 255}};
     max = {{0, 0, 0}};
     for (std::size_t i = begin; i < end; ++i) {
-      const std::array<int, 3> c{{static_cast<int>(pixels[i].r()), static_cast<int>(pixels[i].g()),
-                                  static_cast<int>(pixels[i].b())}};
+      const std::array<int, 3> c{
+          {static_cast<int>(pixels[i].r()), static_cast<int>(pixels[i].g()), static_cast<int>(pixels[i].b())}};
       for (int ch = 0; ch < 3; ++ch) {
         min[ch] = std::min(min[ch], c[ch]);
         max[ch] = std::max(max[ch], c[ch]);
@@ -97,17 +97,16 @@ inline palette_t median_cut(const core::rgb8_t* pixels, std::size_t count, std::
     details::color_box box = boxes[target];
     const int axis = box.longest_axis();
     const std::size_t mid = box.begin + (box.end - box.begin) / 2;
-    std::nth_element(work.begin() + static_cast<std::ptrdiff_t>(box.begin),
-                     work.begin() + static_cast<std::ptrdiff_t>(mid),
-                     work.begin() + static_cast<std::ptrdiff_t>(box.end),
-                     [axis](const core::rgb8_t& a, const core::rgb8_t& b) {
-                       const int va = details::channel_value(a, axis);
-                       const int vb = details::channel_value(b, axis);
-                       if (va != vb) return va < vb;
-                       if (a.r() != b.r()) return a.r() < b.r();
-                       if (a.g() != b.g()) return a.g() < b.g();
-                       return a.b() < b.b();
-                     });
+    std::nth_element(
+        work.begin() + static_cast<std::ptrdiff_t>(box.begin), work.begin() + static_cast<std::ptrdiff_t>(mid),
+        work.begin() + static_cast<std::ptrdiff_t>(box.end), [axis](const core::rgb8_t& a, const core::rgb8_t& b) {
+          const int va = details::channel_value(a, axis);
+          const int vb = details::channel_value(b, axis);
+          if (va != vb) return va < vb;
+          if (a.r() != b.r()) return a.r() < b.r();
+          if (a.g() != b.g()) return a.g() < b.g();
+          return a.b() < b.b();
+        });
 
     details::color_box left = box;
     left.end = mid;

@@ -5,12 +5,11 @@
 
 #pragma once
 
+#include <colorcpp/algorithms/delta_e.hpp>
+#include <colorcpp/core/rgb.hpp>
 #include <cstddef>
 #include <optional>
 #include <string_view>
-
-#include <colorcpp/algorithms/delta_e.hpp>
-#include <colorcpp/core/rgb.hpp>
 
 namespace colorcpp::algorithms::naming {
 

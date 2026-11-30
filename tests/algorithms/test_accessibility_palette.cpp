@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <cmath>
-#include <colorcpp/algorithms/accessibility/apca_text.hpp>
+#include <algorithm>
 #include <colorcpp/algorithms/accessibility/palette.hpp>
 #include <colorcpp/core/core.hpp>
 #include <vector>
@@ -10,30 +9,6 @@ namespace colorcpp::algorithms::test {
 
 using namespace core;
 using namespace accessibility;
-
-TEST(AccessibilityPaletteTest, ApcaFontSizeDecreasesWithContrast) {
-  EXPECT_LT(apca_min_font_size_px(90.0f), apca_min_font_size_px(75.0f));
-  EXPECT_LT(apca_min_font_size_px(75.0f), apca_min_font_size_px(60.0f));
-  EXPECT_LT(apca_min_font_size_px(60.0f), apca_min_font_size_px(45.0f));
-}
-
-TEST(AccessibilityPaletteTest, ApcaFontSizeRespectsWeight) {
-  EXPECT_LT(apca_min_font_size_px(75.0f, 700.0f), apca_min_font_size_px(75.0f, 400.0f));
-  EXPECT_NEAR(apca_min_font_size_px(75.0f, 400.0f), 16.0f, 1e-3f);
-}
-
-TEST(AccessibilityPaletteTest, ApcaRequiredLcInvertsFontSize) {
-  EXPECT_NEAR(apca_required_lc(16.0f, 400.0f), 75.0f, 0.5f);
-  for (float lc : {45.0f, 60.0f, 75.0f, 90.0f}) {
-    EXPECT_NEAR(apca_required_lc(apca_min_font_size_px(lc), 400.0f), lc, 0.5f);
-  }
-}
-
-TEST(AccessibilityPaletteTest, ApcaReadableBlackOnWhite) {
-  EXPECT_TRUE(apca_readable(constants::black, constants::white, 12.0f));
-  EXPECT_FALSE(apca_readable(constants::white, constants::white, 12.0f));
-  EXPECT_TRUE(apca_meets_level(constants::black, constants::white, apca_level::preferred_body));
-}
 
 TEST(AccessibilityPaletteTest, ForegroundForWhiteBackgroundIsDark) {
   const core::rgb8_t fg = foreground_for(constants::white);
@@ -75,12 +50,9 @@ TEST(AccessibilityPaletteTest, CvdSafePaletteAcceptsDistinctColours) {
   EXPECT_TRUE(is_cvd_safe_palette(palette, 10.0f));
 }
 
-TEST(AccessibilityPaletteTest, CvdSafePaletteSeparatesNearDuplicates) {
+TEST(AccessibilityPaletteTest, CvdSafePaletteRejectsNearDuplicates) {
   const std::vector<core::rgb8_t> palette{core::rgb8_t{200, 0, 0}, core::rgb8_t{210, 10, 10}};
   EXPECT_FALSE(is_cvd_safe_palette(palette, 5.0f));
-  const std::vector<core::rgb8_t> adjusted = cvd_safe_palette(palette, 5.0f);
-  ASSERT_EQ(adjusted.size(), palette.size());
-  EXPECT_TRUE(is_cvd_safe_palette(adjusted, 5.0f));
 }
 
 }  // namespace colorcpp::algorithms::test

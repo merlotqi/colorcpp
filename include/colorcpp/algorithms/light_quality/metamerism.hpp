@@ -15,7 +15,6 @@
 
 #include <array>
 #include <cmath>
-
 #include <colorcpp/algorithms/spectral/cmf.hpp>
 #include <colorcpp/algorithms/spectral/integrate.hpp>
 #include <colorcpp/algorithms/spectral/reflectance.hpp>
@@ -81,8 +80,7 @@ inline metamerism_result metamerism_index(const spectral::spd& reference, const 
                                           const spectral::spd& sample_a, const spectral::spd& sample_b,
                                           spectral::observer obs = spectral::observer::cie_1964_10deg) {
   metamerism_result result;
-  result.delta_e_reference =
-      static_cast<float>(details::delta_e_ab(sample_a, sample_b, reference, obs));
+  result.delta_e_reference = static_cast<float>(details::delta_e_ab(sample_a, sample_b, reference, obs));
   result.delta_e_test = static_cast<float>(details::delta_e_ab(sample_a, sample_b, test, obs));
   result.index = result.delta_e_test - result.delta_e_reference;
   return result;

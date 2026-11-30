@@ -11,10 +11,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <colorcpp/algorithms/light_quality.hpp>
 #include <colorcpp/algorithms/spectral.hpp>
-
-#include <cmath>
 #include <vector>
 
 namespace colorcpp::algorithms::test {
@@ -88,8 +87,6 @@ TEST(Tm30, EmptySampleSetReturnsZero) {
   EXPECT_FLOAT_EQ(rating.rg, 0.0f);
 }
 
-TEST(Tm30, HueBinCountIsSixteen) {
-  EXPECT_EQ(light_quality::tm30_hue_bins, 16u);
-}
+TEST(Tm30, HueBinCountIsSixteen) { EXPECT_EQ(light_quality::tm30_hue_bins, 16u); }
 
 }  // namespace colorcpp::algorithms::test

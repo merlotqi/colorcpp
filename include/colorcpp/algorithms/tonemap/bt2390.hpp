@@ -13,7 +13,6 @@
 #include <algorithm>
 #include <cmath>
 #include <colorcpp/core/rec2100.hpp>
-#include <colorcpp/operations/conversion.hpp>
 
 namespace colorcpp::algorithms::tonemap {
 
@@ -103,14 +102,6 @@ inline core::rec2100_pq_rgbf_t bt2390(const core::rec2100_pq_rgbf_t& pq_color, f
       bt2390_eetf(static_cast<float>(pq_color.r()), source_peak_nits, target_peak_nits, target_black_nits),
       bt2390_eetf(static_cast<float>(pq_color.g()), source_peak_nits, target_peak_nits, target_black_nits),
       bt2390_eetf(static_cast<float>(pq_color.b()), source_peak_nits, target_peak_nits, target_black_nits)};
-}
-
-/** @brief BT.2390 EETF for any registered colour model via Rec.2100 PQ. */
-template <typename Color>
-inline core::rec2100_pq_rgbf_t bt2390(const Color& color, float source_peak_nits, float target_peak_nits,
-                                      float target_black_nits = 0.0f) {
-  return bt2390(operations::conversion::color_cast<core::rec2100_pq_rgbf_t>(color), source_peak_nits, target_peak_nits,
-                target_black_nits);
 }
 
 }  // namespace colorcpp::algorithms::tonemap

@@ -12,11 +12,11 @@
 
 #include <gtest/gtest.h>
 
+#include <colorcpp/algorithms/spectral.hpp>
 #include <cstddef>
 #include <utility>
 #include <vector>
 
-#include <colorcpp/algorithms/spectral.hpp>
 
 namespace colorcpp::algorithms::test {
 
@@ -30,9 +30,7 @@ namespace {
 constexpr std::size_t kCmfSamples = 95;  // 360..830 nm, 5 nm
 
 // Flat spectrum over the full CMF grid.
-spd flat(float value) {
-  return spd(360.0f, 5.0f, std::vector<float>(kCmfSamples, value));
-}
+spd flat(float value) { return spd(360.0f, 5.0f, std::vector<float>(kCmfSamples, value)); }
 
 // Reflectance 1 on [500, 600] nm with 5 nm ramps, 0 elsewhere.
 spd band() {
