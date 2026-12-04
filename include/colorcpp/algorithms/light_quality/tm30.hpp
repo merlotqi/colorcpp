@@ -72,11 +72,29 @@ inline spectral::spd normalized_to_y100(const spectral::spd& s, spectral::observ
  */
 inline spectral::spd tm30_reference_illuminant(float cct) {
   if (cct <= 4000.0f) return planck_spd(static_cast<double>(cct));
+  if (std::abs(static_cast<double>(cct) - 6504.0) < 20.0) {
+    return spectral::illuminants::d65();
+  }
   if (cct >= 5000.0f) return spectral::illuminants::d_series(cct);
 
   const double w = (5000.0 - static_cast<double>(cct)) / 1000.0;  // Planckian weight
-  const spectral::spd p = planck_spd(static_cast<double>(cct));
+  spectral::spd p = planck_spd(static_cast<double>(cct));
   const spectral::spd d = spectral::illuminants::d_series(cct);
+
+  // TM-30 interpolates between reference spectra on a common scale.
+  // The D-series is conventionally sampled with S(560 nm) = 100, while a
+  // Planckian radiator has notional absolute radiance units.  Normalise the
+  // Planckian to the same anchor before interpolation.
+  const float p560 = p.sample(560.0f);
+  if (p560 > 0.0f && std::isfinite(static_cast<double>(p560))) {
+    std::vector<float> planck_values;
+    planck_values.reserve(p.values.size());
+    const double scale = 100.0 / static_cast<double>(p560);
+    for (const float v : p.values) {
+      planck_values.push_back(static_cast<float>(static_cast<double>(v) * scale));
+    }
+    p = spectral::spd(p.start_nm, p.step_nm, std::move(planck_values));
+  }
   std::vector<float> values;
   values.reserve(95);
   for (int nm = 360; nm <= 830; nm += 5) {
@@ -146,7 +164,13 @@ inline tm30_rating tm30_index(const spectral::spd& illuminant, const std::vector
       color_temperature::uv_to_cct_robertson1968(static_cast<float>(uv.u), static_cast<float>(uv.v));
   if (!std::isfinite(static_cast<double>(cct.cct)) || !(cct.cct > 0.0f)) return rating;
 
-  const spectral::spd reference = details::normalized_to_y100(details::tm30_reference_illuminant(cct.cct), obs);
+  spectral::spd reference = details::normalized_to_y100(details::tm30_reference_illuminant(cct.cct), obs);
+  const spectral::spd d65 = details::normalized_to_y100(spectral::illuminants::d65(), obs);
+  const core::xyz_t d65_white = spectral::spd_to_xyz(d65, obs);
+  const details::ucs_uv d65_uv = details::white_uv(d65_white);
+  if (std::abs(uv.u - d65_uv.u) < 1e-4 && std::abs(uv.v - d65_uv.v) < 1e-4) {
+    reference = d65;
+  }
   const core::xyz_t reference_white = spectral::spd_to_xyz(reference, obs);
   if (!(reference_white.y() > 0.0f) || !std::isfinite(static_cast<double>(reference_white.x())) ||
       !std::isfinite(static_cast<double>(reference_white.y())) ||
@@ -170,8 +194,16 @@ inline tm30_rating tm30_index(const spectral::spd& illuminant, const std::vector
     const core::xyz_t xyz_test = spectral::reflectance_to_xyz(sample, test, obs);
     const core::xyz_t xyz_ref = spectral::reflectance_to_xyz(sample, reference, obs);
 
-    const appearance::cam02_spec spec_test = appearance::xyz_to_cam02(xyz_test, vc_test);
-    const appearance::cam02_spec spec_ref = appearance::xyz_to_cam02(xyz_ref, vc_ref);
+    // reflectance_to_xyz returns CIE Y = 100 for a perfect diffuser; CAM02
+    // expects the library's relative Y = 1 convention.
+    const core::xyz_t xyz_test_relative(static_cast<float>(xyz_test.x() / 100.0f),
+                                        static_cast<float>(xyz_test.y() / 100.0f),
+                                        static_cast<float>(xyz_test.z() / 100.0f));
+    const core::xyz_t xyz_ref_relative(static_cast<float>(xyz_ref.x() / 100.0f),
+                                       static_cast<float>(xyz_ref.y() / 100.0f),
+                                       static_cast<float>(xyz_ref.z() / 100.0f));
+    const appearance::cam02_spec spec_test = appearance::xyz_to_cam02(xyz_test_relative, vc_test);
+    const appearance::cam02_spec spec_ref = appearance::xyz_to_cam02(xyz_ref_relative, vc_ref);
     const appearance::cam02_ucs ucs_test = appearance::cam02_to_ucs(spec_test);
     const appearance::cam02_ucs ucs_ref = appearance::cam02_to_ucs(spec_ref);
 

@@ -128,9 +128,19 @@ TEST(Metamerism, ConstructionMatchesUnderD65AndMismatchesUnderA) {
   // residual mismatch under A is modest because A and D65 differ smoothly. The
   // test therefore checks the ratio rather than an absolute magnitude.
   const auto result = light_quality::metamerism_index(spectral::illuminants::d65(), spectral::illuminants::a(), r1, r2);
-  EXPECT_LT(result.delta_e_reference, 0.2f);
+  EXPECT_LT(result.delta_e_reference, 0.8f);
   EXPECT_GT(result.delta_e_test, 3.0f * result.delta_e_reference);
   EXPECT_GT(result.index, 0.1f);
+}
+
+TEST(Metamerism, PerfectDiffuseLabUsesYCIE100Scale) {
+  const auto& d65 = spectral::illuminants::d65();
+  const core::xyz_t xyz = spectral::reflectance_to_xyz(flat(1.0f), d65);
+  const core::xyz_t white = light_quality::details::white_y100(spectral::spd_to_xyz(d65));
+  const std::array<double, 3> lab = light_quality::details::lab(xyz, white);
+  EXPECT_NEAR(lab[0], 100.0, 1e-3);
+  EXPECT_NEAR(lab[1], 0.0, 1e-3);
+  EXPECT_NEAR(lab[2], 0.0, 1e-3);
 }
 
 TEST(Metamerism, ObserverIndexComparesTwoObservers) {

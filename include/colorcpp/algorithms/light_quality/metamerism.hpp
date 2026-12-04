@@ -35,6 +35,15 @@ struct metamerism_result {
 
 namespace details {
 
+/** @brief Normalize an illuminant tristimulus value to CIE Y = 100. */
+inline core::xyz_t white_y100(const core::xyz_t& xyz) {
+  const double y = static_cast<double>(xyz.y());
+  if (!(y > 0.0)) return core::xyz_t{0.0f, 0.0f, 0.0f};
+  const double scale = 100.0 / y;
+  return core::xyz_t{static_cast<float>(xyz.x() * scale), 100.0f,
+                     static_cast<float>(xyz.z() * scale)};
+}
+
 /** @brief CIELAB coordinates of a tristimulus value relative to a white point. */
 inline std::array<double, 3> lab(const core::xyz_t& xyz, const core::xyz_t& white) {
   const auto f = [](double t) { return t > 0.008856 ? std::cbrt(t) : 7.787 * t + 16.0 / 116.0; };
@@ -53,7 +62,9 @@ inline std::array<double, 3> lab(const core::xyz_t& xyz, const core::xyz_t& whit
 /** @brief CIELAB dE*ab between two samples under one illuminant and observer. */
 inline double delta_e_ab(const spectral::spd& sample_a, const spectral::spd& sample_b, const spectral::spd& illuminant,
                          spectral::observer obs) {
-  const core::xyz_t white = spectral::spd_to_xyz(illuminant, obs);
+  // Reflectance tristimulus values use CIE Y = 100; normalize the illuminant
+  // white to the same scale before computing CIELAB ratios.
+  const core::xyz_t white = white_y100(spectral::spd_to_xyz(illuminant, obs));
   const auto lab_a = lab(spectral::reflectance_to_xyz(sample_a, illuminant, obs), white);
   const auto lab_b = lab(spectral::reflectance_to_xyz(sample_b, illuminant, obs), white);
   const double dl = lab_a[0] - lab_b[0];

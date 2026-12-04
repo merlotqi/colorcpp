@@ -99,4 +99,18 @@ TEST(Tm30, InsufficientHueCoverageDoesNotReportRg) {
 
 TEST(Tm30, HueBinCountIsSixteen) { EXPECT_EQ(light_quality::tm30_hue_bins, 16u); }
 
+TEST(Tm30, PerfectDiffuserScoresPerfectUnderD65) {
+  std::vector<float> flat(95, 1.0f);
+  const spectral::spd perfect(360.0f, 5.0f, std::move(flat));
+  const auto rating = light_quality::tm30_index(spectral::illuminants::d65(), {perfect});
+  EXPECT_TRUE(rating.valid);
+  EXPECT_NEAR(rating.rf, 100.0f, 1e-3f);
+  EXPECT_NEAR(rating.mean_delta_e, 0.0f, 1e-5f);
+}
+
+TEST(Tm30, IntermediateReferenceNormalizedAt560Nm) {
+  const spectral::spd reference = light_quality::details::tm30_reference_illuminant(4500.0f);
+  EXPECT_NEAR(reference.sample(560.0f), 100.0f, 1e-4f);
+}
+
 }  // namespace colorcpp::algorithms::test
