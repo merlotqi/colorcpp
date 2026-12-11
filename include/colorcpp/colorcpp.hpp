@@ -2,7 +2,9 @@
  * @file colorcpp.hpp
  * @brief Single-include entry for the colorcpp library.
  *
- * Pulls in core color types, operations, algorithms, and I/O helpers.
+ * Pulls in core color types, operations, lightweight general-purpose
+ * algorithms, and I/O helpers. Domain-specific algorithm modules remain
+ * available through their own headers.
  *
  * Canonical public namespaces remain @c colorcpp::core, @c colorcpp::operations::*,
  * @c colorcpp::algorithms::*, and @c colorcpp::io::*. Including this umbrella also
