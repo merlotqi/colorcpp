@@ -843,9 +843,12 @@ docker compose build verify
 docker compose run --rm dev
 ```
 
-**GitHub Actions** (`.github/workflows/ci.yml`): on push/PR to `main`, `master`, or `channel`, runs a **GCC** and **Clang** matrix (Ninja + CMake) with tests and examples enabled, plus an **install + consumer** smoke test and a **Docker** build of the `verify` stage.
+[CI](.github/workflows/ci.yml) runs on pushes and pull requests to `main`. It builds the tests and examples on Linux, Windows and macOS, checks package installation and builds the Docker `verify` stage.
 
-**Publishing** (`.github/workflows/docker-publish.yml`): pushing a tag `v*` builds the same `verify` image and pushes it to **GHCR** as `ghcr.io/<owner>/<repo>` (useful as a reproducible toolchain snapshot, not a runtime dependency for consumers).
+### Publishing
+
+- Pushing a new `vX.Y.Z` tag triggers the [GitHub Release workflow](.github/workflows/release.yml). The tag must match the CMake project version. The workflow uses `docs/release-notes/vX.Y.Z.md` from the tagged commit as the release description and leaves existing releases untouched.
+- The [Docker workflow](.github/workflows/docker-publish.yml) independently publishes the `verify` image to GHCR at `ghcr.io/<owner>/<repo>` for `v*` tags.
 
 ## 📄 License
 

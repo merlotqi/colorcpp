@@ -1,3 +1,12 @@
+colorcpp (1.0.9-1) unstable; urgency=medium
+
+  * New upstream release with CAM16 and HCT, HDR video conversions,
+    tone mapping, spectral integration and light quality metrics.
+  * Add colour naming, palette quantisation and accessibility checks.
+  * Correct the reference white for ICtCp and Jzazbz conversions.
+
+ -- Merlot Qi <merlotrain.mc@gmail.com>  Fri, 18 Dec 2026 03:18:00 +0000
+
 colorcpp (1.0.8-1) unstable; urgency=medium
 
   * Align packaging version with upstream 1.0.8 (was 0.3.0).
